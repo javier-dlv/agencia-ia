@@ -1,0 +1,74 @@
+// Agencia IA OS — Prisma schema (PostgreSQL)
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Perfil profesional (una sola fila). Alimenta el CV público.
+model Profile {
+  id          String   @id @default("main")
+  slug        String   @unique @default("javier")
+  name        String
+  headline    String
+  location    String   @default("")
+  bio         String   @default("")
+  story       String   @default("")
+  photoUrl    String   @default("")
+  email       String   @default("")
+  whatsapp    String   @default("")
+  linkedin    String   @default("")
+  instagram   String   @default("")
+  github      String   @default("")
+  skills      String[] @default([])
+  tools       String[] @default([])
+  /// Servicios ofrecidos: [{ title, description, forWho }]
+  services    Json     @default("[]")
+  available   Boolean  @default(true)
+  updatedAt   DateTime @updatedAt
+}
+
+model Project {
+  id         String        @id @default(cuid())
+  slug       String        @unique
+  title      String
+  summary    String        @default("")
+  /// agente | automatizacion | sistema | web | otro
+  category   String        @default("sistema")
+  /// idea | en_progreso | terminado
+  status     String        @default("idea")
+  /// Proyecto de práctica (para aprender) vs. real (cliente o propio)
+  isPractice Boolean       @default(false)
+  client     String        @default("")
+  industry   String        @default("")
+  problem    String        @default("")
+  solution   String        @default("")
+  results    String        @default("")
+  stack      String[]      @default([])
+  demoUrl    String        @default("")
+  repoUrl    String        @default("")
+  imageUrl   String        @default("")
+  featured   Boolean       @default(false)
+  isPublic   Boolean       @default(false)
+  order      Int           @default(0)
+  steps      ProjectStep[]
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+}
+
+/// Pasos del plan de construcción de un proyecto (checklist de práctica).
+model ProjectStep {
+  id        String  @id @default(cuid())
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title     String
+  detail    String  @default("")
+  done      Boolean @default(false)
+  order     Int     @default(0)
+
+  @@index([projectId])
+}
