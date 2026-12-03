@@ -32,7 +32,11 @@ const sections: { title: string; body: React.ReactNode }[] = [
   },
   {
     title: "Terceros que intervienen",
-    body: "Meta (WhatsApp), Cloudflare (conexión), n8n (automatización) y Google Gemini (generación de respuestas). Cada uno trata los datos según sus propias condiciones. No vendemos tus datos.",
+    body: "Meta (WhatsApp), Cloudflare (conexión), n8n (automatización), Google Gemini (generación de respuestas) y Google Calendar (agenda de turnos). Cada uno trata los datos según sus propias condiciones. No vendemos tus datos.",
+  },
+  {
+    title: "Datos de Google (Google Calendar)",
+    body: "El asistente usa Google Calendar únicamente para consultar horarios libres y registrar los turnos que pedís (nombre, motivo y horario) en el calendario de la clínica de demostración. No usamos datos de Google para publicidad ni los compartimos con terceros. El uso de la información recibida de las APIs de Google cumple con la Política de datos de usuario de los servicios de API de Google, incluidos los requisitos de uso limitado.",
   },
   {
     title: "Conservación",
@@ -60,7 +64,7 @@ export default function PrivacyPage() {
         <ArrowLeft className="size-4" /> Volver
       </Link>
       <h1 className="mt-6 text-3xl font-semibold tracking-tight">Política de privacidad</h1>
-      <p className="mt-1 text-muted-foreground">Agente Clínica Demo · Última actualización: 2 de diciembre de 2026</p>
+      <p className="mt-1 text-muted-foreground">Agente Clínica Demo · Última actualización: 3 de diciembre de 2026</p>
       <div className="mt-8 space-y-6">
         {sections.map((s) => (
           <section key={s.title} className="space-y-1.5" id={s.title === "Eliminación de datos" ? "eliminacion" : undefined}>
