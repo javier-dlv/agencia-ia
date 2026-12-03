@@ -106,6 +106,12 @@ export default async function CvPage() {
           <ContactButtons profile={profile} />
         </div>
       </section>
+
+      <footer className="mt-10 text-center text-xs text-muted-foreground">
+        <a href="/privacidad" className="hover:text-foreground hover:underline">
+          Política de privacidad
+        </a>
+      </footer>
     </main>
   );
 }
