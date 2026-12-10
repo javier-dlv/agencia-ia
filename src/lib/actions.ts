@@ -104,6 +104,12 @@ export async function deleteProject(id: string) {
   redirect("/proyectos");
 }
 
+export async function setProjectStatus(id: string, status: string) {
+  if (!(status in STATUSES)) return;
+  await prisma.project.update({ where: { id }, data: { status } });
+  refreshAll();
+}
+
 export async function addStep(projectId: string, _: FormState, fd: FormData): Promise<FormState> {
   const title = str(fd.get("title"));
   if (!title) return { error: "Escribí el paso" };

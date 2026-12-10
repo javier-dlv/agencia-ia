@@ -8,6 +8,7 @@ import { ProjectForm } from "@/components/projects/project-form";
 import { ProjectSteps } from "@/components/projects/project-steps";
 import { DeleteProjectButton } from "@/components/projects/delete-project";
 import { StatusBadge } from "@/components/projects/badges";
+import { ProjectStatusButton } from "@/components/projects/status-button";
 
 export default async function ProjectPage({ params }: PageProps<"/proyectos/[id]">) {
   const { id } = await params;
@@ -24,6 +25,11 @@ export default async function ProjectPage({ params }: PageProps<"/proyectos/[id]
       </Link>
       <PageHeader title={project.title} description={project.summary || undefined}>
         <StatusBadge status={project.status} />
+        <ProjectStatusButton
+          id={project.id}
+          status={project.status}
+          allStepsDone={project.steps.length > 0 && project.steps.every((s) => s.done)}
+        />
         {project.isPublic && (
           <Button variant="outline" size="sm" asChild>
             <a href={`/cv/${project.slug}`} target="_blank" rel="noreferrer">
