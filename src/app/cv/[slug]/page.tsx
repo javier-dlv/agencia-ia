@@ -21,6 +21,8 @@ export default async function CasePage({ params }: PageProps<"/cv/[slug]">) {
   const [project, profile] = await Promise.all([load(slug), prisma.profile.findUnique({ where: { id: "main" } })]);
   if (!project || !profile) notFound();
 
+  // Un demo que es un archivo de video propio (ej. /demos/x.mp4) se reproduce acá mismo
+  const isVideo = /\.(mp4|webm)$/i.test(project.demoUrl);
   const blocks = [
     { title: "El problema", body: project.problem },
     { title: "La solución", body: project.solution },
@@ -49,7 +51,7 @@ export default async function CasePage({ params }: PageProps<"/cv/[slug]">) {
           <p className="text-sm text-muted-foreground">Proyecto demo, construido para mostrar cómo funcionaría en un negocio real.</p>
         )}
         <div className="flex flex-wrap gap-2">
-          {project.demoUrl && (
+          {project.demoUrl && !isVideo && (
             <Button asChild>
               <a href={project.demoUrl} target="_blank" rel="noreferrer">
                 Ver demo <ArrowUpRight />
@@ -66,7 +68,21 @@ export default async function CasePage({ params }: PageProps<"/cv/[slug]">) {
         </div>
       </header>
 
-      {project.imageUrl && (
+      {isVideo && (
+        <section className="mt-8 space-y-3">
+          <h2 className="text-lg font-semibold">Mirá la demo</h2>
+          <video
+            src={project.demoUrl}
+            poster={project.demoUrl.replace(/\.(mp4|webm)$/i, ".jpg")}
+            controls
+            playsInline
+            preload="metadata"
+            className="mx-auto aspect-[9/16] w-full max-w-sm rounded-2xl border bg-black shadow-sm"
+          />
+        </section>
+      )}
+
+      {!isVideo && project.imageUrl && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={project.imageUrl} alt="" className="mt-8 w-full rounded-2xl border object-cover" />
       )}

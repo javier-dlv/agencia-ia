@@ -95,6 +95,7 @@ export function ProjectCard({ project, large }: { project: Project; large?: bool
           </span>
           {project.industry && <span>{project.industry}</span>}
           {project.isPractice && <span>· Demo</span>}
+          {/\.(mp4|webm)$/i.test(project.demoUrl) && <span>· ▶ Con video</span>}
         </div>
         <div className="space-y-1.5">
           <h3 className={large ? "text-lg font-semibold leading-snug" : "font-semibold leading-snug"}>{project.title}</h3>
