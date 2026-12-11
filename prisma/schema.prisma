@@ -113,3 +113,46 @@ model Contact {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 }
+
+/// Negocio encontrado en Google Maps (Fase 3: Prospección).
+model Lead {
+  id            String    @id @default(cuid())
+  placeId       String    @unique
+  name          String
+  /// Rubro con el que se buscó (nombre del Niche o texto libre)
+  category      String    @default("")
+  zone          String    @default("")
+  address       String    @default("")
+  phone         String    @default("")
+  phoneIntl     String    @default("")
+  /// Celular (casi siempre tiene WhatsApp)
+  isMobile      Boolean   @default(false)
+  website       String    @default("")
+  instagram     String    @default("")
+  mapsUrl       String    @default("")
+  rating        Float?
+  reviewsCount  Int       @default(0)
+  /// Fragmento de reseña que se queja de que no responden
+  reviewSignal  String    @default("")
+  score         Int       @default(0)
+  /// nuevo | contactado | respondio | interesado | demo | cliente | no | descartado
+  status        String    @default("nuevo")
+  notes         String    @default("")
+  lastContactAt DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([category])
+  @@index([status])
+}
+
+/// Cada búsqueda en Google Places (para controlar el tope gratis mensual).
+model SearchRun {
+  id        String   @id @default(cuid())
+  query     String
+  zone      String
+  calls     Int      @default(0)
+  found     Int      @default(0)
+  added     Int      @default(0)
+  createdAt DateTime @default(now())
+}

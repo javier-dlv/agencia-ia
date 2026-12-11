@@ -6,7 +6,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { CATEGORIES, STATUSES, type Service } from "@/lib/constants";
-import { CONTACT_STATUSES, NICHE_STATUSES, REGIONS, RELATIONS } from "@/lib/market";
+import { CONTACT_STATUSES, LEAD_STATUSES, NICHE_STATUSES, REGIONS, RELATIONS } from "@/lib/market";
+import { MAX_CALLS_PER_SEARCH, MONTHLY_CAP, ZONES, searchZone } from "@/lib/places";
 import { normalizeUrl, slugify, splitList, str } from "@/lib/text";
 import { SESSION_COOKIE, sessionToken } from "@/lib/auth";
 
@@ -279,5 +280,65 @@ export async function updateContactNotes(id: string, notes: string) {
 
 export async function deleteContact(id: string) {
   await prisma.contact.delete({ where: { id } });
+  refreshAll();
+}
+
+/* ------------------------------ Prospección ------------------------------ */
+
+export async function callsThisMonth(): Promise<number> {
+  const start = new Date();
+  start.setUTCDate(1);
+  start.setUTCHours(3, 0, 0, 0); // 00:00 en Argentina
+  if (start > new Date()) start.setUTCMonth(start.getUTCMonth() - 1);
+  const agg = await prisma.searchRun.aggregate({ where: { createdAt: { gte: start } }, _sum: { calls: true } });
+  return agg._sum.calls ?? 0;
+}
+
+export async function runSearch(_: FormState, fd: FormData): Promise<FormState> {
+  const apiKey = process.env.GOOGLE_PLACES_API_KEY;
+  if (!apiKey) return { error: "Falta la clave de Google (GOOGLE_PLACES_API_KEY)." };
+  const custom = str(fd.get("custom"));
+  const category = custom || str(fd.get("category"));
+  const zone = str(fd.get("zone"));
+  if (!category) return { error: "Elegí un rubro o escribí qué buscar" };
+  if (!(zone in ZONES)) return { error: "Elegí una zona" };
+
+  const left = MONTHLY_CAP - (await callsThisMonth());
+  if (left <= 0) return { error: `Llegaste al tope gratis del mes (${MONTHLY_CAP} búsquedas). Se renueva el 1°.` };
+
+  let result;
+  try {
+    result = await searchZone(apiKey, category, zone, Math.min(left, MAX_CALLS_PER_SEARCH));
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Error al buscar en Google" };
+  }
+
+  const existing = new Set(
+    (await prisma.lead.findMany({ where: { placeId: { in: result.leads.map((l) => l.placeId) } }, select: { placeId: true } })).map((l) => l.placeId),
+  );
+  const fresh = result.leads.filter((l) => !existing.has(l.placeId));
+  if (fresh.length) {
+    await prisma.lead.createMany({ data: fresh.map((l) => ({ ...l, category, zone })), skipDuplicates: true });
+  }
+  await prisma.searchRun.create({ data: { query: category, zone, calls: result.calls, found: result.leads.length, added: fresh.length } });
+  refreshAll();
+  const mobiles = fresh.filter((l) => l.isMobile).length;
+  return {
+    ok: true,
+    message: `Encontré ${result.leads.length} negocios: ${fresh.length} nuevos (${mobiles} con celular). Usé ${result.calls} búsquedas.`,
+  };
+}
+
+export async function setLeadStatus(id: string, status: string) {
+  if (!(status in LEAD_STATUSES)) return;
+  await prisma.lead.update({
+    where: { id },
+    data: { status, ...(status !== "nuevo" && status !== "descartado" ? { lastContactAt: new Date() } : {}) },
+  });
+  refreshAll();
+}
+
+export async function updateLeadNotes(id: string, notes: string) {
+  await prisma.lead.update({ where: { id }, data: { notes: notes.trim() } });
   refreshAll();
 }

@@ -28,10 +28,10 @@ const NAV = [
   { href: "/perfil", label: "Perfil / CV", icon: UserRound },
   { href: "/mercado", label: "Mercado", icon: Radar },
   { href: "/red", label: "Mi red", icon: Users },
+  { href: "/prospeccion", label: "Prospección", icon: Search },
 ] as const;
 
 const SOON = [
-  { label: "Prospección", icon: Search },
   { label: "Pipeline", icon: KanbanSquare },
 ] as const;
 

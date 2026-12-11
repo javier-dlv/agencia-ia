@@ -243,3 +243,53 @@ export function waUrl(phone: string, text: string): string {
   const n = waNumber(phone);
   return `https://wa.me/${n}?text=${encodeURIComponent(text)}`;
 }
+
+/* ------------------------- Fase 3 · Prospección ------------------------- */
+
+export const LEAD_STATUSES = {
+  nuevo: "Nuevo",
+  contactado: "Contactado",
+  respondio: "Respondió",
+  interesado: "Interesado",
+  demo: "Demo agendada",
+  cliente: "Cliente 🎉",
+  no: "No le interesa",
+  descartado: "Descartado",
+} as const;
+
+export const DAILY_GOAL = 25;
+
+/** Mensajes para negocios que no te conocen. {negocio}, {gancho}, {link}. */
+export const COLD_TEMPLATES = [
+  {
+    id: "primer",
+    label: "Primer mensaje",
+    text:
+      "¡Hola! ¿Cómo están? Soy Javier, de Tucumán 👋 Encontré {negocio} en Google Maps y les escribo cortito.\n\nArmo asistentes con IA que contestan el WhatsApp al instante (también de noche y los fines de semana), responden precios y agendan turnos solos. Miren cómo funciona en una clínica (1 min):\n{link}\n\n¿Les serviría algo así para {negocio}?",
+  },
+  {
+    id: "gancho",
+    label: "Con gancho del rubro",
+    text:
+      "¡Hola! ¿Cómo están? Soy Javier, de Tucumán 👋 Una pregunta rápida para {negocio}: {gancho}\n\nArmo asistentes con IA que responden el WhatsApp al instante y agendan solos. Así funciona (1 min):\n{link}\n\nSi les interesa, se los muestro adaptado a ustedes, sin compromiso.",
+  },
+  {
+    id: "seguimiento",
+    label: "Seguimiento (a los 3 días)",
+    text:
+      "¡Hola de nuevo! ¿Pudieron ver el video? Si me cuentan más o menos cuántas consultas les entran por día por WhatsApp, les digo cuántas podría responder el asistente solo 🙂",
+  },
+  {
+    id: "instagram",
+    label: "Instagram (sin link)",
+    text:
+      "¡Hola! Soy Javier, de Tucumán 👋 Armo asistentes con IA que responden los mensajes de Instagram y WhatsApp al instante y agendan turnos solos. ¿Les puedo pasar un video de 1 minuto de cómo funciona en una clínica?",
+  },
+] as const;
+
+export function fillCold(text: string, l: { name: string }, gancho: string): string {
+  return text
+    .replaceAll("{negocio}", l.name)
+    .replaceAll("{gancho}", gancho || "¿cuántas consultas por WhatsApp les quedan sin responder fuera de horario?")
+    .replaceAll("{link}", DEMO_LINK);
+}
