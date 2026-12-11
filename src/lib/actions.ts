@@ -310,7 +310,9 @@ export async function runSearch(_: FormState, fd: FormData): Promise<FormState> 
   try {
     result = await searchZone(apiKey, category, zone, Math.min(left, MAX_CALLS_PER_SEARCH));
   } catch (e) {
-    return { error: e instanceof Error ? e.message : "Error al buscar en Google" };
+    const msg = e instanceof Error ? e.message : "Error al buscar en Google";
+    console.error(`[prospeccion] ERROR "${category}" (${zone}): ${msg}`);
+    return { error: msg };
   }
 
   const existing = new Set(
@@ -323,6 +325,7 @@ export async function runSearch(_: FormState, fd: FormData): Promise<FormState> 
   await prisma.searchRun.create({ data: { query: category, zone, calls: result.calls, found: result.leads.length, added: fresh.length } });
   refreshAll();
   const mobiles = fresh.filter((l) => l.isMobile).length;
+  console.log(`[prospeccion] "${category}" (${zone}): ${result.calls} llamadas, ${result.leads.length} encontrados, ${fresh.length} nuevos, ${mobiles} con celular`);
   return {
     ok: true,
     message: `Encontré ${result.leads.length} negocios: ${fresh.length} nuevos (${mobiles} con celular). Usé ${result.calls} búsquedas.`,
