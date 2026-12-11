@@ -328,7 +328,7 @@ export async function runSearch(_: FormState, fd: FormData): Promise<FormState> 
   console.log(`[prospeccion] "${category}" (${zone}): ${result.calls} llamadas, ${result.leads.length} encontrados, ${fresh.length} nuevos, ${mobiles} con celular`);
   return {
     ok: true,
-    message: `Encontré ${result.leads.length} negocios: ${fresh.length} nuevos (${mobiles} con celular). Usé ${result.calls} búsquedas.`,
+    message: `Encontré ${result.leads.length} negocios: ${fresh.length} nuevos (${fresh.filter((l) => l.phone).length} con teléfono, ${mobiles} celulares, ${fresh.filter((l) => l.instagram).length} con Instagram). Usé ${result.calls} búsquedas.`,
   };
 }
 

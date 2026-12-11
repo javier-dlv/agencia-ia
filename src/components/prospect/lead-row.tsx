@@ -119,6 +119,13 @@ export function LeadRow({ lead, gancho }: { lead: Lead; gancho: string }) {
                   </a>
                 </Button>
               )}
+              {!lead.isMobile && lead.phone && (
+                <Button asChild size="sm" variant="outline" title="Algunos negocios usan WhatsApp Business en el fijo">
+                  <a href={waUrl(lead.phoneIntl || lead.phone, text)} target="_blank" rel="noreferrer" onClick={markSent}>
+                    <MessageCircle /> Probar WhatsApp
+                  </a>
+                </Button>
+              )}
               {lead.instagram && (
                 <Button asChild size="sm" variant="outline">
                   <a

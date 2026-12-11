@@ -4,6 +4,7 @@ import "dotenv/config";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { SEED_NICHES } from "../src/lib/market";
+import { isMobileAR, leadScore } from "../src/lib/places";
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 
@@ -175,6 +176,25 @@ async function main() {
   if ((await prisma.niche.count()) === 0) {
     await prisma.niche.createMany({ data: SEED_NICHES });
     console.log(`Rubros cargados: ${SEED_NICHES.length}.`);
+  }
+
+  // Reclasifica prospectos si cambió la regla de celular o el puntaje (no gasta búsquedas)
+  const leads = await prisma.lead.findMany();
+  let changed = 0;
+  for (const l of leads) {
+    const isMobile = isMobileAR(l.phoneIntl, l.phone);
+    const score = leadScore({ ...l, isMobile });
+    if (isMobile !== l.isMobile || score !== l.score) {
+      await prisma.lead.update({ where: { id: l.id }, data: { isMobile, score } });
+      changed++;
+    }
+  }
+  if (changed) console.log(`Prospectos reclasificados: ${changed} de ${leads.length}.`);
+  if (leads.length) {
+    const withPhone = leads.filter((l) => l.phone || l.phoneIntl).length;
+    const mobiles = leads.filter((l) => isMobileAR(l.phoneIntl, l.phone)).length;
+    const ig = leads.filter((l) => l.instagram).length;
+    console.log(`Prospectos: ${leads.length} · con teléfono ${withPhone} · celular ${mobiles} · con Instagram ${ig}`);
   }
 
   const existing = await prisma.profile.findUnique({ where: { id: "main" } });

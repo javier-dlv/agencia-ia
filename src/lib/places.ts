@@ -87,10 +87,17 @@ function complaintSnippet(p: Place): string {
   return "";
 }
 
-/** Celular argentino: internacional "+54 9 …" (o nacional con "15"). */
+/**
+ * ¿Es celular? (casi siempre tiene WhatsApp)
+ * - Google lo marca: internacional "+54 9 …" o nacional con "15".
+ * - Muchos cargan el celular sin el 15 ("0381 555-1234") y Google lo toma como fijo.
+ *   En Tucumán (381) los fijos empiezan con 4 → si empieza con otro dígito, es celular.
+ */
 export function isMobileAR(intl: string, national: string): boolean {
-  if (intl) return /^\+54\s*9/.test(intl);
-  return /\b15[\s-]?\d/.test(national);
+  if (/^\+54\s*9/.test(intl) || /\b15[\s-]?\d/.test(national)) return true;
+  const d = (national || intl).replace(/\D/g, "").replace(/^54/, "").replace(/^0/, "");
+  if (d.startsWith("381") && d.length === 10) return d[3] !== "4";
+  return false;
 }
 
 export function leadScore(l: Pick<FoundLead, "reviewsCount" | "isMobile" | "instagram" | "website" | "rating" | "reviewSignal">): number {
