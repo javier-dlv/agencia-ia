@@ -72,3 +72,44 @@ model ProjectStep {
 
   @@index([projectId])
 }
+
+/// Rubro / nicho de mercado puntuado (Fase 2: Mercado).
+model Niche {
+  id        String   @id @default(cuid())
+  name      String
+  /// Ejemplos de negocios del rubro
+  examples  String   @default("")
+  /// Puntajes 1-5
+  pain      Int      @default(3)
+  budget    Int      @default(3)
+  reach     Int      @default(3)
+  fit       Int      @default(3)
+  /// Gancho para el primer mensaje
+  pitch     String   @default("")
+  /// Qué venderle
+  offer     String   @default("")
+  notes     String   @default("")
+  /// elegido | quizas | descartado
+  status    String   @default("quizas")
+  /// tucuman | noa | argentina | latam
+  region    String   @default("tucuman")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Persona de tu red a contactar (conocidos, ex compañeros, clientes).
+model Contact {
+  id            String    @id @default(cuid())
+  name          String
+  /// familia | amigo | conocido | trabajo | cliente
+  relation      String    @default("conocido")
+  /// Negocio o rubro (si tiene uno)
+  business      String    @default("")
+  phone         String    @default("")
+  /// por_contactar | contactado | respondio | interesado | reunion | cliente | no
+  status        String    @default("por_contactar")
+  notes         String    @default("")
+  lastContactAt DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}

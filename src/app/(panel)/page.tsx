@@ -77,6 +77,11 @@ export default async function HomePage() {
                         Fase {phase.id} · {phase.title}
                       </p>
                       <p className="text-xs text-muted-foreground">{phase.detail}</p>
+                      {state === "now" && phase.href && (
+                        <Link href={phase.href} className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-400">
+                          Ir ahora <ArrowRight className="size-3" />
+                        </Link>
+                      )}
                     </div>
                     <span className="shrink-0 text-xs text-muted-foreground">{phase.weeks}</span>
                   </li>

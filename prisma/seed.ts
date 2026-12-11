@@ -3,6 +3,7 @@
 import "dotenv/config";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { SEED_NICHES } from "../src/lib/market";
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 
@@ -170,9 +171,15 @@ const projects: Array<{
 ];
 
 async function main() {
+  // Rubros de la Fase 2 (solo si la tabla está vacía)
+  if ((await prisma.niche.count()) === 0) {
+    await prisma.niche.createMany({ data: SEED_NICHES });
+    console.log(`Rubros cargados: ${SEED_NICHES.length}.`);
+  }
+
   const existing = await prisma.profile.findUnique({ where: { id: "main" } });
   if (existing) {
-    console.log("Ya hay datos: no se modifica nada.");
+    console.log("Ya hay perfil: no se modifica.");
     return;
   }
 

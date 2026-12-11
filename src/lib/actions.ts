@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { CATEGORIES, STATUSES, type Service } from "@/lib/constants";
+import { CONTACT_STATUSES, NICHE_STATUSES, REGIONS, RELATIONS } from "@/lib/market";
 import { normalizeUrl, slugify, splitList, str } from "@/lib/text";
 import { SESSION_COOKIE, sessionToken } from "@/lib/auth";
 
@@ -195,4 +196,88 @@ export async function logout() {
   const jar = await cookies();
   jar.delete(SESSION_COOKIE);
   redirect("/login");
+}
+
+/* ------------------------------- Mercado ------------------------------- */
+
+const score = (v: FormDataEntryValue | null) => Math.min(5, Math.max(1, Math.round(Number(v) || 3)));
+
+export async function updateNiche(id: string, _: FormState, fd: FormData): Promise<FormState> {
+  const name = str(fd.get("name"));
+  if (!name) return { error: "Poné el nombre del rubro" };
+  const status = str(fd.get("status"));
+  const region = str(fd.get("region"));
+  await prisma.niche.update({
+    where: { id },
+    data: {
+      name,
+      examples: str(fd.get("examples")),
+      pain: score(fd.get("pain")),
+      budget: score(fd.get("budget")),
+      reach: score(fd.get("reach")),
+      fit: score(fd.get("fit")),
+      pitch: str(fd.get("pitch")),
+      offer: str(fd.get("offer")),
+      notes: str(fd.get("notes")),
+      ...(status in NICHE_STATUSES ? { status } : {}),
+      ...(region in REGIONS ? { region } : {}),
+    },
+  });
+  refreshAll();
+  return { ok: true, message: "Rubro guardado" };
+}
+
+export async function addNiche(_: FormState, fd: FormData): Promise<FormState> {
+  const name = str(fd.get("name"));
+  if (!name) return { error: "Poné el nombre del rubro" };
+  await prisma.niche.create({ data: { name } });
+  refreshAll();
+  return { ok: true, message: "Rubro agregado: puntualo abajo" };
+}
+
+export async function setNicheStatus(id: string, status: string) {
+  if (!(status in NICHE_STATUSES)) return;
+  await prisma.niche.update({ where: { id }, data: { status } });
+  refreshAll();
+}
+
+export async function deleteNiche(id: string) {
+  await prisma.niche.delete({ where: { id } });
+  refreshAll();
+}
+
+export async function addContact(_: FormState, fd: FormData): Promise<FormState> {
+  const name = str(fd.get("name"));
+  if (!name) return { error: "Poné el nombre" };
+  const relation = str(fd.get("relation"));
+  await prisma.contact.create({
+    data: {
+      name,
+      relation: relation in RELATIONS ? relation : "conocido",
+      business: str(fd.get("business")),
+      phone: str(fd.get("phone")),
+      notes: str(fd.get("notes")),
+    },
+  });
+  refreshAll();
+  return { ok: true, message: `${name} agregado/a` };
+}
+
+export async function setContactStatus(id: string, status: string) {
+  if (!(status in CONTACT_STATUSES)) return;
+  await prisma.contact.update({
+    where: { id },
+    data: { status, ...(status !== "por_contactar" ? { lastContactAt: new Date() } : {}) },
+  });
+  refreshAll();
+}
+
+export async function updateContactNotes(id: string, notes: string) {
+  await prisma.contact.update({ where: { id }, data: { notes: notes.trim() } });
+  refreshAll();
+}
+
+export async function deleteContact(id: string) {
+  await prisma.contact.delete({ where: { id } });
+  refreshAll();
 }

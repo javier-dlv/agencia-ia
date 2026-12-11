@@ -14,6 +14,7 @@ import {
   Search,
   KanbanSquare,
   LogOut,
+  Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -25,10 +26,11 @@ const NAV = [
   { href: "/", label: "Inicio", icon: Home },
   { href: "/proyectos", label: "Proyectos", icon: FolderKanban },
   { href: "/perfil", label: "Perfil / CV", icon: UserRound },
+  { href: "/mercado", label: "Mercado", icon: Radar },
+  { href: "/red", label: "Mi red", icon: Users },
 ] as const;
 
 const SOON = [
-  { label: "Mercado", icon: Radar },
   { label: "Prospección", icon: Search },
   { label: "Pipeline", icon: KanbanSquare },
 ] as const;
