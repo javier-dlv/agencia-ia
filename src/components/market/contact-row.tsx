@@ -49,7 +49,7 @@ export function ContactRow({ contact }: { contact: Contact }) {
           value={contact.status}
           onChange={(e) => start(() => setContactStatus(contact.id, e.target.value))}
           aria-label="Estado"
-          className={cn("h-8 rounded-full border-0 px-3 text-xs font-medium outline-none", STATUS_COLOR[contact.status])}
+          className={cn("order-last h-8 w-full rounded-full border-0 px-3 text-xs font-medium outline-none sm:order-none sm:w-auto", STATUS_COLOR[contact.status])}
         >
           {Object.entries(CONTACT_STATUSES).map(([v, t]) => (
             <option key={v} value={v} className="bg-background text-foreground">

@@ -83,7 +83,7 @@ export function LeadRow({ lead, gancho }: { lead: Lead; gancho: string }) {
           value={lead.status}
           onChange={(e) => start(() => setLeadStatus(lead.id, e.target.value))}
           aria-label="Estado"
-          className={cn("h-8 rounded-full border-0 px-3 text-xs font-medium outline-none", STATUS_COLOR[lead.status])}
+          className={cn("order-last h-8 w-full rounded-full border-0 px-3 text-xs font-medium outline-none sm:order-none sm:w-auto", STATUS_COLOR[lead.status])}
         >
           {Object.entries(LEAD_STATUSES).map(([v, t]) => (
             <option key={v} value={v} className="bg-background text-foreground">
