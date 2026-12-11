@@ -7,7 +7,7 @@ import type { Lead } from "@/generated/prisma/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { setLeadStatus, updateLeadNotes } from "@/lib/actions";
-import { COLD_TEMPLATES, LEAD_STATUSES, fillCold, waUrl } from "@/lib/market";
+import { COLD_TEMPLATES, LEAD_STATUSES, fillCold, isOutOfProvince, waUrl } from "@/lib/market";
 import { cn } from "@/lib/utils";
 
 const STATUS_COLOR: Record<string, string> = {
@@ -61,6 +61,11 @@ export function LeadRow({ lead, gancho }: { lead: Lead; gancho: string }) {
               </span>
             ) : (
               <span className="rounded-full bg-muted px-2 py-0.5 text-muted-foreground">Sin teléfono</span>
+            )}
+            {isOutOfProvince(lead.phoneIntl, lead.phone) && (
+              <span className="rounded-full bg-red-500/10 px-2 py-0.5 font-medium text-red-700 dark:text-red-300" title="El número es de otra provincia: puede ser la central de una cadena">
+                📍 Número de otra provincia (posible cadena)
+              </span>
             )}
             {lead.instagram && (
               <a href={lead.instagram} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:underline">

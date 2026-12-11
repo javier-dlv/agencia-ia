@@ -5,6 +5,7 @@ import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { SEED_NICHES } from "../src/lib/market";
 import { isMobileAR, leadScore } from "../src/lib/places";
+import { isOutOfProvince } from "../src/lib/market";
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 
@@ -194,7 +195,8 @@ async function main() {
     const withPhone = leads.filter((l) => l.phone || l.phoneIntl).length;
     const mobiles = leads.filter((l) => isMobileAR(l.phoneIntl, l.phone)).length;
     const ig = leads.filter((l) => l.instagram).length;
-    console.log(`Prospectos: ${leads.length} · con teléfono ${withPhone} · celular ${mobiles} · con Instagram ${ig}`);
+    const out = leads.filter((l) => isOutOfProvince(l.phoneIntl, l.phone)).length;
+    console.log(`Prospectos: ${leads.length} · con teléfono ${withPhone} · celular ${mobiles} · con Instagram ${ig} · otra provincia ${out}`);
   }
 
   const existing = await prisma.profile.findUnique({ where: { id: "main" } });

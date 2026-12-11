@@ -293,3 +293,17 @@ export function fillCold(text: string, l: { name: string }, gancho: string): str
     .replaceAll("{gancho}", gancho || "¿cuántas consultas por WhatsApp les quedan sin responder fuera de horario?")
     .replaceAll("{link}", DEMO_LINK);
 }
+
+// Códigos de área de la provincia de Tucumán
+const TUCUMAN_AREAS = ["381", "3862", "3863", "3865", "3867", "3869", "3891", "3892", "3894"];
+
+/** Número de otra provincia (ej.: la central de una cadena en Rosario). Vacío = no se sabe. */
+export function isOutOfProvince(intl: string, national: string): boolean {
+  let d = (intl || national).replace(/\D/g, "");
+  if (!d) return false;
+  if (d.startsWith("54")) d = d.slice(2).replace(/^9/, "");
+  d = d.replace(/^0/, "");
+  if (d.length < 10) return false;
+  return !TUCUMAN_AREAS.some((a) => d.startsWith(a));
+}
+

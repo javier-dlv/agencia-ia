@@ -1,3 +1,4 @@
+import { isOutOfProvince } from "./market";
 // Fase 3 · Prospección: busca negocios en Google Maps con Places API (New) → Text Search.
 // Cada página de resultados (hasta 20 negocios) = 1 llamada. Google regala 1.000 llamadas
 // por mes de este tipo (SKU "Text Search Enterprise + Atmosphere"); acá cortamos antes.
@@ -100,7 +101,7 @@ export function isMobileAR(intl: string, national: string): boolean {
   return false;
 }
 
-export function leadScore(l: Pick<FoundLead, "reviewsCount" | "isMobile" | "instagram" | "website" | "rating" | "reviewSignal">): number {
+export function leadScore(l: Pick<FoundLead, "reviewsCount" | "isMobile" | "instagram" | "website" | "rating" | "reviewSignal" | "phone" | "phoneIntl">): number {
   let s = Math.min(35, Math.round(12 * Math.log10(l.reviewsCount + 1))); // muchas reseñas = muchos clientes
   if (l.isMobile) s += 25; // se le puede escribir por WhatsApp
   if (l.instagram) s += 10;
@@ -108,7 +109,8 @@ export function leadScore(l: Pick<FoundLead, "reviewsCount" | "isMobile" | "inst
   if ((l.rating ?? 0) >= 4) s += 10;
   else if ((l.rating ?? 0) >= 3.5) s += 5;
   if (l.reviewSignal) s += 20; // se quejan de que no responden
-  return Math.min(100, s);
+  if (isOutOfProvince(l.phoneIntl, l.phone)) s -= 30; // central de una cadena: el mensaje no llega al local
+  return Math.max(0, Math.min(100, s));
 }
 
 function toLead(p: Place): FoundLead {
