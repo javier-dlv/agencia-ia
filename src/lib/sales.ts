@@ -102,7 +102,8 @@ export const fmtUSD = (n: number) => `USD ${n.toLocaleString("es-AR")}`;
 export const fmtARS = (n: number) =>
   "$" + (Math.round(n / 1000) * 1000).toLocaleString("es-AR", { maximumFractionDigits: 0 });
 
-function expand(line: string): string {
+export function expand(line: string): string {
+  if (!line.startsWith("Todo lo de")) return line;
   return line.includes("Agenda")
     ? "Responde solo las 24 h y da turnos mirando tu agenda real, con recordatorio 24 h antes"
     : "Responde solo las 24 h precios, servicios y horarios, y te avisa cuando alguien quiere hablar con vos";
@@ -113,7 +114,7 @@ export function priceMessage(plan: Plan, rate: number | null, founder: boolean):
   const money = (usd: number) => (rate ? `${fmtARS(usd * rate)} (${fmtUSD(usd)})` : fmtUSD(usd));
   return [
     `*${plan.name}*`,
-    ...plan.includes.map((i) => `• ${i.startsWith("Todo lo de") ? expand(i) : i}`),
+    ...plan.includes.map((i) => `• ${expand(i)}`),
     "",
     `Instalación: ${money(setup)}${founder ? ` (precio de lanzamiento, 50% off)` : ""}`,
     `Mensual: ${money(plan.monthly)}, sin permanencia`,
@@ -226,3 +227,19 @@ export const REPLIES: Reply[] = [
     tip: "Dale dos opciones, no \"¿cuándo podés?\". Cuando confirme, movelo a \"Demo agendada\" en el Pipeline.",
   },
 ];
+
+/** Problemas típicos para precargar la propuesta (se editan antes de mandarla). */
+export const DEFAULT_PAINS = [
+  "Muchas consultas de precios por WhatsApp e Instagram, sobre todo de noche y los fines de semana",
+  "Los turnos se coordinan a mano, con mucho ida y vuelta de mensajes",
+  "Clientas que reservan y después no vienen",
+];
+
+export const NEXT_STEPS = [
+  "Me confirmás y abonás el 50% de la instalación.",
+  "Me pasás tu lista de servicios, precios y horarios (aunque sea una foto).",
+  "Lo armo y lo probás vos primero, hasta que te guste cómo responde.",
+  "Lo activamos en tu WhatsApp y abonás el 50% restante.",
+];
+
+export const planById = (id: string) => PLANS.find((p) => p.id === id);

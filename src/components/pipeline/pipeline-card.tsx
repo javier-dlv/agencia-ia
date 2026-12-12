@@ -1,7 +1,8 @@
 "use client";
 
 import { useTransition } from "react";
-import { MessageCircle } from "lucide-react";
+import Link from "next/link";
+import { FileText, MessageCircle } from "lucide-react";
 import type { Lead } from "@/generated/prisma/client";
 import { setLeadStatus } from "@/lib/actions";
 import { LEAD_STATUSES, STEP_LABELS, waNumber } from "@/lib/market";
@@ -43,6 +44,16 @@ export function PipelineCard({ lead, due }: { lead: Lead; due: boolean }) {
             </option>
           ))}
         </select>
+        {["interesado", "demo"].includes(lead.status) && (
+          <Link
+            href={`/ventas/propuestas?lead=${lead.id}`}
+            className="inline-flex size-7 shrink-0 items-center justify-center rounded-md border hover:bg-muted"
+            aria-label="Armar propuesta"
+            title="Armar propuesta"
+          >
+            <FileText className="size-3.5" />
+          </Link>
+        )}
         {phone && (
           <a
             href={`https://wa.me/${waNumber(phone)}`}

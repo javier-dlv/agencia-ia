@@ -144,6 +144,7 @@ model Lead {
   /// Cuándo toca el próximo seguimiento (o cerrar como "sin respuesta")
   nextActionAt  DateTime?
   events        LeadEvent[]
+  proposals     Proposal[]
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -176,4 +177,31 @@ model SearchRun {
   found     Int      @default(0)
   added     Int      @default(0)
   createdAt DateTime @default(now())
+}
+
+/// Propuesta comercial con link público (/propuesta/[id]). El id es difícil de adivinar.
+model Proposal {
+  id          String    @id @default(cuid())
+  leadId      String?
+  lead        Lead?     @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  business    String
+  contactName String    @default("")
+  /// id del plan en src/lib/sales.ts
+  planId      String
+  setupUsd    Int
+  monthlyUsd  Int
+  /// Pesos por dólar al momento de armarla (0 = mostrar solo en USD)
+  rate        Int       @default(0)
+  founder     Boolean   @default(false)
+  /// Lo que contaron en la demo, uno por renglón
+  pains       String    @default("")
+  /// Agregados o notas, uno por renglón
+  extras      String    @default("")
+  validDays   Int       @default(7)
+  /// Veces que la abrió alguien que no sos vos
+  views       Int       @default(0)
+  viewedAt    DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([leadId])
 }

@@ -1,4 +1,6 @@
-import { Lightbulb } from "lucide-react";
+import Link from "next/link";
+import { FileText, Lightbulb } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { FOUNDER, MY_COSTS, PRICE_TIPS, TERMS } from "@/lib/sales";
 import { PageContainer, PageHeader } from "@/components/shared/page";
 import { PriceBoard } from "@/components/sales/price-board";
@@ -12,7 +14,13 @@ export default function VentasPage() {
       <PageHeader
         title="Ventas"
         description="Qué contestar cuando te responden y cuánto cobrar. Todo listo para copiar y pegar en WhatsApp."
-      />
+      >
+        <Button asChild className="bg-emerald-600 text-white hover:bg-emerald-700">
+          <Link href="/ventas/propuestas">
+            <FileText /> Armar propuesta
+          </Link>
+        </Button>
+      </PageHeader>
 
       <section id="respuestas" className="space-y-3">
         <h2 className="text-lg font-semibold">Cuando te responden</h2>

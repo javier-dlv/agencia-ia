@@ -10,6 +10,7 @@ import { CADENCE_DAYS, CONTACT_STATUSES, LEAD_STATUSES, MAX_STEPS, NICHE_STATUSE
 import { MAX_CALLS_PER_SEARCH, MONTHLY_CAP, ZONES, searchZone } from "@/lib/places";
 import { normalizeUrl, slugify, splitList, str } from "@/lib/text";
 import { SESSION_COOKIE, sessionToken } from "@/lib/auth";
+import { PLANS } from "@/lib/sales";
 
 export type FormState = { ok?: boolean; error?: string; message?: string };
 
@@ -373,5 +374,44 @@ export async function recordSend(id: string, templateId: string, text: string) {
 
 export async function updateLeadNotes(id: string, notes: string) {
   await prisma.lead.update({ where: { id }, data: { notes: notes.trim() } });
+  refreshAll();
+}
+
+/* ------------------------------- Propuestas ------------------------------ */
+
+const proposalSchema = z.object({
+  leadId: z.string().optional(),
+  business: z.string().trim().min(2, "Poné el nombre del negocio"),
+  contactName: z.string().trim().default(""),
+  planId: z.enum(PLANS.map((p) => p.id) as [string, ...string[]]),
+  setupUsd: z.coerce.number().int().min(0).max(100000),
+  monthlyUsd: z.coerce.number().int().min(0).max(10000),
+  rate: z.coerce.number().int().min(0).max(1000000).default(0),
+  founder: z.boolean().default(false),
+  pains: z.string().default(""),
+  extras: z.string().default(""),
+  validDays: z.coerce.number().int().min(1).max(60).default(7),
+});
+
+export type ProposalInput = z.input<typeof proposalSchema>;
+
+export async function createProposal(input: ProposalInput): Promise<{ id?: string; error?: string }> {
+  const parsed = proposalSchema.safeParse(input);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
+  const { leadId, ...data } = parsed.data;
+  const proposal = await prisma.proposal.create({
+    data: { ...data, pains: data.pains.trim(), extras: data.extras.trim(), leadId: leadId || null },
+  });
+  if (leadId) {
+    await prisma.leadEvent.create({
+      data: { leadId, kind: "estado", label: "propuesta", text: `Propuesta ${data.planId} armada` },
+    });
+  }
+  refreshAll();
+  return { id: proposal.id };
+}
+
+export async function deleteProposal(id: string) {
+  await prisma.proposal.delete({ where: { id } });
   refreshAll();
 }
