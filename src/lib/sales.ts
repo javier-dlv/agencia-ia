@@ -1,3 +1,5 @@
+import { DEMO_LINK } from "./market";
+
 // Precios y paquetes. Se cobran en pesos al dólar oficial (venta Banco Nación) del día.
 
 export type Plan = {
@@ -120,3 +122,107 @@ export function priceMessage(plan: Plan, rate: number | null, founder: boolean):
     "Si querés te lo muestro funcionando en una llamada de 15 minutos, sin compromiso. ¿Te queda bien mañana o pasado?",
   ].join("\n");
 }
+
+// Respuestas rápidas para cuando te contestan. Estructura de setter:
+// validar → reencuadrar → una pregunta → llevar a la demo.
+export type Reply = {
+  id: string;
+  they: string; // lo que te dicen
+  text: string; // lo que respondés (copiable)
+  tip: string; // por qué funciona / qué no hacer
+  stage: "respondio" | "interesado" | "demo";
+};
+
+export const REPLIES: Reply[] = [
+  {
+    id: "precio",
+    they: "¿Cuánto sale?",
+    stage: "respondio",
+    text: "¡Buena pregunta! Depende de qué necesites: hay una versión que solo responde y otra que además da los turnos sola. Para decirte bien, ¿más o menos cuántas consultas les entran por día por WhatsApp e Instagram?",
+    tip: "No tires el número todavía: primero que te cuenten el problema. Cuando te respondan, mandá el mensaje de Precios del paquete que corresponda.",
+  },
+  {
+    id: "info",
+    they: "Mandame info",
+    stage: "respondio",
+    text: "¡Dale! Para no mandarte algo genérico: ¿lo que más les cuesta hoy es responder rápido, organizar los turnos o que las clientas no falten? Así te paso solo lo que te sirve.",
+    tip: "\"Mandame info\" casi siempre es una forma amable de cortar. Una pregunta concreta reabre la charla.",
+  },
+  {
+    id: "caro",
+    they: "Es caro / no tengo presupuesto ahora",
+    stage: "interesado",
+    text: "Te entiendo, nadie quiere sumar gastos. Pensalo así: si una sesión sale alrededor de $40.000 y el asistente te recupera 2 clientas por mes que hoy se pierden por no contestar a tiempo, ya se pagó solo. Además hay una versión más simple que arranca más barata. ¿Querés que te la muestre?",
+    tip: "Nunca bajes el precio del recomendado de entrada: ofrecé el plan chico. El descuento de lanzamiento ya está aplicado.",
+  },
+  {
+    id: "secretaria",
+    they: "Ya tengo a alguien que contesta",
+    stage: "respondio",
+    text: "¡Buenísimo! El asistente no la reemplaza, la ayuda: contesta lo repetitivo (precios, horarios, dónde quedan) y a la noche y los fines de semana, que es cuando más consultas se pierden. Ella queda libre para atender a las que ya están en el local. ¿Hoy quién contesta un domingo a las 22 h?",
+    tip: "Nunca digas que reemplaza a una persona: la dueña la quiere y se pone a la defensiva.",
+  },
+  {
+    id: "robot",
+    they: "A mis clientas no les gusta hablar con un robot",
+    stage: "respondio",
+    text: `Totalmente, por eso no suena a robot: habla como ustedes, con su tono, y si alguien quiere hablar con una persona te avisa al instante y se corre. En el video lo podés ver: ${DEMO_LINK} ¿Te parece natural?`,
+    tip: "El video es tu mejor prueba. Si dudan, ofrecé que le escriban ellos mismos a la demo en la llamada.",
+  },
+  {
+    id: "pensar",
+    they: "Lo voy a pensar / lo hablo con mi socia",
+    stage: "interesado",
+    text: "¡Obvio, tomate tu tiempo! Para que lo puedan decidir bien juntas, ¿te parece si hacemos una llamada corta de 15 minutos con las dos y se lo muestro funcionando? Así no tenés que explicárselo vos.",
+    tip: "Si igual quieren pensarlo, preguntá: \"¿Qué es lo que te haría dudar?\". Y agendá un seguimiento en 2 días (movelo a Interesado en el Pipeline).",
+  },
+  {
+    id: "error",
+    they: "¿Y si responde algo mal?",
+    stage: "interesado",
+    text: "Es la pregunta correcta. Responde solo con la información que ustedes le cargan (precios, servicios, horarios), y lo que no sabe no lo inventa: le pasa la consulta a ustedes. Además el primer mes ajustamos todo lo que haga falta sin costo.",
+    tip: "Es miedo a quedar mal con clientas. Transmití control: ellos deciden qué dice.",
+  },
+  {
+    id: "agendapro",
+    they: "Ya uso AgendaPro / otro sistema de turnos",
+    stage: "respondio",
+    text: "¡Genial que ya tengan agenda online! El tema es que la mayoría de las clientas igual escribe por WhatsApp a preguntar antes de reservar. El asistente responde esas consultas al instante y las manda a reservar. ¿Cuántas de tus clientas reservan solas por el link y cuántas te escriben primero?",
+    tip: "No ataques su sistema: sumate encima. Si la mayoría escribe primero, el dolor sigue ahí.",
+  },
+  {
+    id: "tiempo",
+    they: "No tengo tiempo para configurar nada",
+    stage: "interesado",
+    text: "No tenés que configurar nada: me pasás tu lista de precios y servicios (aunque sea una foto) y yo lo armo todo. En una semana lo tenés andando y vos solo lo probás.",
+    tip: "Hecho para vos = argumento fuerte frente a apps que tenés que configurar.",
+  },
+  {
+    id: "numero",
+    they: "¿Funciona con mi número?",
+    stage: "interesado",
+    text: "Sí, la idea es que funcione en el WhatsApp del negocio, así las clientas escriben al mismo número de siempre. En la llamada vemos cómo lo tienen hoy y te digo cuál es la mejor forma en tu caso.",
+    tip: "Antes de prometer el mismo número, verificá si es WhatsApp Business y si se puede usar en modo coexistencia (app + API). Si no, va con un número nuevo.",
+  },
+  {
+    id: "quien",
+    they: "¿Quién sos? / ¿De dónde sacaste mi número?",
+    stage: "respondio",
+    text: "¡Perdón si te sorprendió! Soy Javier, de Tucumán. Armo asistentes de WhatsApp para negocios de acá y encontré el tuyo en Google Maps. Si no te interesa, no te escribo más, sin problema.",
+    tip: "Transparencia total y salida fácil: baja la guardia y protege tu número de reportes.",
+  },
+  {
+    id: "no",
+    they: "No me interesa",
+    stage: "respondio",
+    text: "¡Dale, gracias por responder! Si en algún momento se llenan de consultas y quieren una mano, me escribís. ¡Éxitos!",
+    tip: "Cerrá con buena onda y marcalo \"No le interesa\" en el Pipeline. No insistas: cuida tu número.",
+  },
+  {
+    id: "demo",
+    they: "Sí, mostrame / ¿cómo sería?",
+    stage: "demo",
+    text: "¡Genial! Es una videollamada de 15 minutos: te lo muestro funcionando y vos misma le podés escribir para probarlo. ¿Te queda mejor mañana a la mañana o a la tarde?",
+    tip: "Dale dos opciones, no \"¿cuándo podés?\". Cuando confirme, movelo a \"Demo agendada\" en el Pipeline.",
+  },
+];

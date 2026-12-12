@@ -33,7 +33,7 @@ const NAV = [
   { href: "/prospeccion", label: "Prospección", icon: Search },
   { href: "/enviar", label: "Modo envío", icon: Send },
   { href: "/pipeline", label: "Pipeline", icon: KanbanSquare },
-  { href: "/ventas", label: "Precios", icon: BadgeDollarSign },
+  { href: "/ventas", label: "Ventas", icon: BadgeDollarSign },
 ] as const;
 
 function isActive(pathname: string, href: string) {

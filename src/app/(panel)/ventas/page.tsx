@@ -2,6 +2,7 @@ import { Lightbulb } from "lucide-react";
 import { FOUNDER, MY_COSTS, PRICE_TIPS, TERMS } from "@/lib/sales";
 import { PageContainer, PageHeader } from "@/components/shared/page";
 import { PriceBoard } from "@/components/sales/price-board";
+import { ReplyList } from "@/components/sales/reply-list";
 
 export const metadata = { title: "Ventas" };
 
@@ -9,9 +10,16 @@ export default function VentasPage() {
   return (
     <PageContainer>
       <PageHeader
-        title="Precios"
-        description="Tus paquetes. Cargá el dólar del día y copiá el mensaje listo para mandar por WhatsApp cuando te pregunten cuánto sale."
+        title="Ventas"
+        description="Qué contestar cuando te responden y cuánto cobrar. Todo listo para copiar y pegar en WhatsApp."
       />
+
+      <section id="respuestas" className="space-y-3">
+        <h2 className="text-lg font-semibold">Cuando te responden</h2>
+        <ReplyList />
+      </section>
+
+      <h2 id="precios" className="pt-2 text-lg font-semibold">Precios</h2>
 
       <PriceBoard />
 
