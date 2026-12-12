@@ -1,3 +1,4 @@
+import { waNumber } from "@/lib/market";
 /** "a, b,  c" -> ["a","b","c"] */
 export function splitList(value: FormDataEntryValue | null): string[] {
   return String(value ?? "")
@@ -29,8 +30,9 @@ export function normalizeUrl(value: string): string {
 
 /** Número de WhatsApp -> link wa.me */
 export function waLink(phone: string): string {
-  const digits = phone.replace(/\D/g, "");
-  return digits ? `https://wa.me/${digits}` : "";
+  // Normaliza números argentinos (agrega el 9 de celular, saca el 0 y el 15)
+  const n = waNumber(phone);
+  return n ? `https://wa.me/${n}` : "";
 }
 
 export function socialUrl(kind: "linkedin" | "instagram" | "github", value: string): string {
