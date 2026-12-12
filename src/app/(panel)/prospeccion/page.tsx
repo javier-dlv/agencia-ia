@@ -3,6 +3,9 @@ import { KeyRound } from "lucide-react";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { callsThisMonth } from "@/lib/actions";
+import { sentToday } from "@/lib/pipeline";
+import { Send } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { MONTHLY_CAP, ZONES } from "@/lib/places";
 import { DAILY_GOAL, LEAD_STATUSES } from "@/lib/market";
 import { PageContainer, PageHeader } from "@/components/shared/page";
@@ -17,15 +20,9 @@ const PAGE = 50;
 const VIEWS = {
   pendientes: { label: "Para escribir", where: { status: "nuevo" } },
   seguimiento: { label: "En seguimiento", where: { status: { in: ["contactado", "respondio", "interesado", "demo"] } } },
-  cerrados: { label: "Clientes y descartados", where: { status: { in: ["cliente", "no", "descartado"] } } },
+  cerrados: { label: "Cerrados", where: { status: { in: ["cliente", "no", "sin_respuesta", "descartado"] } } },
   todos: { label: "Todos", where: {} },
 } satisfies Record<string, { label: string; where: Prisma.LeadWhereInput }>;
-
-function startOfTodayAR() {
-  const d = new Date(Date.now() - 3 * 3600_000); // hora argentina
-  d.setUTCHours(0, 0, 0, 0);
-  return new Date(d.getTime() + 3 * 3600_000);
-}
 
 export default async function ProspeccionPage({ searchParams }: PageProps<"/prospeccion">) {
   const sp = await searchParams;
@@ -42,12 +39,12 @@ export default async function ProspeccionPage({ searchParams }: PageProps<"/pros
   };
 
   const [leads, total, niches, categories, used, today, byStatus] = await Promise.all([
-    prisma.lead.findMany({ where, orderBy: [{ score: "desc" }, { reviewsCount: "desc" }], skip: (page - 1) * PAGE, take: PAGE }),
+    prisma.lead.findMany({ where, orderBy: [{ score: "desc" }, { reviewsCount: "desc" }], skip: (page - 1) * PAGE, take: PAGE, include: { events: { orderBy: { createdAt: "desc" }, take: 10 } } }),
     prisma.lead.count({ where }),
     prisma.niche.findMany({ select: { name: true, status: true, pitch: true } }),
     prisma.lead.groupBy({ by: ["category"], _count: true, orderBy: { category: "asc" } }),
     callsThisMonth(),
-    prisma.lead.count({ where: { lastContactAt: { gte: startOfTodayAR() } } }),
+    sentToday(),
     prisma.lead.groupBy({ by: ["status"], _count: true }),
   ]);
   const hasKey = Boolean(process.env.GOOGLE_PLACES_API_KEY);
@@ -66,7 +63,13 @@ export default async function ProspeccionPage({ searchParams }: PageProps<"/pros
       <PageHeader
         title="Prospección"
         description="Negocios de Google Maps de tus rubros, ordenados por quién más te conviene escribir primero."
-      />
+      >
+        <Button asChild className="bg-emerald-600 text-white hover:bg-emerald-700">
+          <Link href="/enviar">
+            <Send /> Modo envío
+          </Link>
+        </Button>
+      </PageHeader>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Card>

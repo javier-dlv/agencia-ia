@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { CATEGORIES, STATUSES, type Service } from "@/lib/constants";
-import { CONTACT_STATUSES, LEAD_STATUSES, NICHE_STATUSES, REGIONS, RELATIONS } from "@/lib/market";
+import { CADENCE_DAYS, CONTACT_STATUSES, LEAD_STATUSES, MAX_STEPS, NICHE_STATUSES, REGIONS, RELATIONS } from "@/lib/market";
 import { MAX_CALLS_PER_SEARCH, MONTHLY_CAP, ZONES, searchZone } from "@/lib/places";
 import { normalizeUrl, slugify, splitList, str } from "@/lib/text";
 import { SESSION_COOKIE, sessionToken } from "@/lib/auth";
@@ -334,10 +334,40 @@ export async function runSearch(_: FormState, fd: FormData): Promise<FormState> 
 
 export async function setLeadStatus(id: string, status: string) {
   if (!(status in LEAD_STATUSES)) return;
+  const lead = await prisma.lead.findUnique({ where: { id }, select: { status: true, step: true, lastContactAt: true } });
+  if (!lead || lead.status === status) return;
+  // "Contactado" sigue la cadencia; cualquier otro estado frena los seguimientos
+  let nextActionAt: Date | null = null;
+  if (status === "contactado") {
+    const step = Math.max(1, lead.step);
+    const base = lead.lastContactAt ?? new Date();
+    nextActionAt = new Date(base.getTime() + CADENCE_DAYS[Math.min(step, MAX_STEPS) - 1] * DAY);
+    if (lead.step === 0) await prisma.lead.update({ where: { id }, data: { step: 1, lastContactAt: base } });
+  }
+  await prisma.lead.update({ where: { id }, data: { status, nextActionAt } });
+  await prisma.leadEvent.create({ data: { leadId: id, kind: "estado", label: status } });
+  refreshAll();
+}
+
+const DAY = 24 * 3600_000;
+
+/**
+ * Registra un mensaje enviado (primero o seguimiento): avanza la etapa y agenda el próximo paso.
+ * Si el prospecto ya estaba en otra etapa (respondió, interesado…), solo lo anota.
+ */
+export async function recordSend(id: string, templateId: string, text: string) {
+  const lead = await prisma.lead.findUnique({ where: { id }, select: { status: true, step: true } });
+  if (!lead) return;
+  const now = new Date();
+  const inCadence = lead.status === "nuevo" || lead.status === "contactado";
+  const step = inCadence ? Math.min(lead.step + 1, MAX_STEPS) : lead.step;
   await prisma.lead.update({
     where: { id },
-    data: { status, ...(status !== "nuevo" && status !== "descartado" ? { lastContactAt: new Date() } : {}) },
+    data: inCadence
+      ? { status: "contactado", step, lastContactAt: now, nextActionAt: new Date(now.getTime() + CADENCE_DAYS[step - 1] * DAY) }
+      : { lastContactAt: now },
   });
+  await prisma.leadEvent.create({ data: { leadId: id, kind: "mensaje", label: templateId, text } });
   refreshAll();
 }
 

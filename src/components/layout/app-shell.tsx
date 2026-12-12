@@ -15,6 +15,7 @@ import {
   KanbanSquare,
   LogOut,
   Users,
+  Send,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -29,10 +30,8 @@ const NAV = [
   { href: "/mercado", label: "Mercado", icon: Radar },
   { href: "/red", label: "Mi red", icon: Users },
   { href: "/prospeccion", label: "Prospección", icon: Search },
-] as const;
-
-const SOON = [
-  { label: "Pipeline", icon: KanbanSquare },
+  { href: "/enviar", label: "Modo envío", icon: Send },
+  { href: "/pipeline", label: "Pipeline", icon: KanbanSquare },
 ] as const;
 
 function isActive(pathname: string, href: string) {
@@ -87,21 +86,6 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
         <ExternalLink className="size-4 shrink-0" />
         Ver CV público
       </a>
-      <p className="mt-4 px-3 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-        Próximas fases
-      </p>
-      {SOON.map((item) => {
-        const Icon = item.icon;
-        return (
-          <span
-            key={item.label}
-            className="flex cursor-default items-center gap-3 rounded-lg px-3 py-2 text-sm text-sidebar-foreground/40"
-          >
-            <Icon className="size-4 shrink-0" />
-            {item.label}
-          </span>
-        );
-      })}
     </nav>
   );
 }

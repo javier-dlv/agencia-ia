@@ -254,8 +254,26 @@ export const LEAD_STATUSES = {
   demo: "Demo agendada",
   cliente: "Cliente 🎉",
   no: "No le interesa",
+  sin_respuesta: "Sin respuesta",
   descartado: "Descartado",
 } as const;
+
+/**
+ * Cadencia de seguimiento (días desde el mensaje anterior):
+ * día 0 primer mensaje → día 3 seguimiento 1 → día 7 seguimiento 2 → día 10 pasa a "Sin respuesta".
+ */
+export const CADENCE_DAYS = [3, 4, 3] as const;
+export const MAX_STEPS = 3;
+export const STEP_LABELS = ["Primer mensaje", "Seguimiento 1", "Seguimiento 2"] as const;
+
+/** Estados en los que el sistema sigue mandando seguimientos. */
+export const ACTIVE_FOLLOWUP = "contactado";
+
+/** Plantilla que corresponde a la próxima etapa. */
+export function templateForStep(step: number, hasMobile: boolean): string {
+  if (step <= 0) return hasMobile ? "primer" : "instagram";
+  return step === 1 ? "seguimiento" : "seguimiento2";
+}
 
 export const DAILY_GOAL = 25;
 
@@ -275,9 +293,15 @@ export const COLD_TEMPLATES = [
   },
   {
     id: "seguimiento",
-    label: "Seguimiento (a los 3 días)",
+    label: "Seguimiento 1 (día 3)",
     text:
       "¡Hola de nuevo! ¿Pudieron ver el video? Si me cuentan más o menos cuántas consultas les entran por día por WhatsApp, les digo cuántas podría responder el asistente solo 🙂",
+  },
+  {
+    id: "seguimiento2",
+    label: "Último seguimiento (día 7)",
+    text:
+      "¡Hola! Les escribo por última vez para no molestar 🙂 Si en algún momento quieren dejar de perder consultas por WhatsApp fuera de horario, me escriben y se los muestro funcionando en 15 minutos. ¡Éxitos con {negocio}!",
   },
   {
     id: "instagram",

@@ -135,15 +135,36 @@ model Lead {
   /// Fragmento de reseña que se queja de que no responden
   reviewSignal  String    @default("")
   score         Int       @default(0)
-  /// nuevo | contactado | respondio | interesado | demo | cliente | no | descartado
+  /// nuevo | contactado | respondio | interesado | demo | cliente | no | sin_respuesta | descartado
   status        String    @default("nuevo")
   notes         String    @default("")
   lastContactAt DateTime?
+  /// Mensajes enviados: 0 ninguno, 1 primero, 2 seguimiento 1, 3 seguimiento 2
+  step          Int       @default(0)
+  /// Cuándo toca el próximo seguimiento (o cerrar como "sin respuesta")
+  nextActionAt  DateTime?
+  events        LeadEvent[]
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
   @@index([category])
   @@index([status])
+  @@index([nextActionAt])
+}
+
+/// Historial de cada prospecto (mensajes enviados y cambios de estado).
+model LeadEvent {
+  id        String   @id @default(cuid())
+  leadId    String
+  lead      Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  /// mensaje | estado
+  kind      String
+  /// Etapa o estado (primer, seguimiento1, interesado, …)
+  label     String
+  text      String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([leadId])
 }
 
 /// Cada búsqueda en Google Places (para controlar el tope gratis mensual).

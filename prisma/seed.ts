@@ -191,6 +191,11 @@ async function main() {
     }
   }
   if (changed) console.log(`Prospectos reclasificados: ${changed} de ${leads.length}.`);
+  // Contactados antes de que existieran las etapas → etapa 1 con seguimiento a los 3 días
+  for (const l of leads.filter((x) => x.status === "contactado" && x.step === 0)) {
+    const base = l.lastContactAt ?? l.updatedAt;
+    await prisma.lead.update({ where: { id: l.id }, data: { step: 1, lastContactAt: base, nextActionAt: new Date(base.getTime() + 3 * 86400_000) } });
+  }
   if (leads.length) {
     const withPhone = leads.filter((l) => l.phone || l.phoneIntl).length;
     const mobiles = leads.filter((l) => isMobileAR(l.phoneIntl, l.phone)).length;

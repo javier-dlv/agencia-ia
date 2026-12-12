@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, Circle, CircleDot, Target } from "lucide-react";
 import { prisma } from "@/lib/prisma";
+import { pipelineSummary } from "@/lib/pipeline";
+import { DAILY_GOAL } from "@/lib/market";
 import { CURRENT_PHASE, ROADMAP } from "@/lib/constants";
 import { PageContainer, PageHeader } from "@/components/shared/page";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,9 +10,10 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export default async function HomePage() {
-  const [profile, projects] = await Promise.all([
+  const [profile, projects, today] = await Promise.all([
     prisma.profile.findUnique({ where: { id: "main" } }),
     prisma.project.findMany({ include: { steps: { select: { done: true } } }, orderBy: { order: "asc" } }),
+    pipelineSummary(),
   ]);
 
   const publicCount = projects.filter((p) => p.isPublic).length;
@@ -39,6 +42,31 @@ export default async function HomePage() {
         title={profile ? `Hola, ${profile.name.split(" ")[0]}` : "Agencia IA OS"}
         description="Meta: tu primer cliente pago. Un paso chico por día."
       />
+
+      <Card className="border-emerald-500/40 bg-emerald-500/5">
+        <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <div className="flex-1 space-y-1">
+            <p className="text-xs font-medium uppercase tracking-wide text-emerald-700 dark:text-emerald-400">Hoy</p>
+            <p className="text-lg font-semibold">
+              {today.due} {today.due === 1 ? "seguimiento" : "seguimientos"} + {today.fresh} {today.fresh === 1 ? "nuevo" : "nuevos"} para escribir
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Llevás {today.sent} de {DAILY_GOAL} mensajes · {today.hot} {today.hot === 1 ? "conversación caliente" : "conversaciones calientes"} en el Pipeline
+              {today.newMobiles === 0 && " · No quedan prospectos nuevos con WhatsApp: buscá más en Prospección"}
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <Button asChild variant="outline">
+              <Link href="/pipeline">Pipeline</Link>
+            </Button>
+            <Button asChild className="bg-emerald-600 text-white hover:bg-emerald-700">
+              <Link href="/enviar">
+                Empezar <ArrowRight />
+              </Link>
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Stat label="Proyectos" value={projects.length} hint={`${practice.length} de práctica`} />
