@@ -125,7 +125,7 @@ function Card({
   const [tpl, setTpl] = useState(templateForStep(lead.step, lead.isMobile));
   const tplText = (id: string) => fillCold(COLD_TEMPLATES.find((t) => t.id === id)?.text ?? "", lead, gancho);
   const [text, setText] = useState(tplText(tpl));
-  // En el primer mensaje se puede elegir entre el normal y el del gancho del rubro
+  // En el primer mensaje se puede elegir entre la pregunta, el que lleva video y el de la web
   const options = lead.step === 0 ? COLD_TEMPLATES.filter((t) => isFirstTemplate(t.id, lead.webStatus)) : [];
 
   return (

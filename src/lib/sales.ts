@@ -157,6 +157,13 @@ export type Reply = {
 
 export const REPLIES: Reply[] = [
   {
+    id: "contesta-pregunta",
+    they: "Queda para el lunes / Contestamos cuando podemos",
+    stage: "respondio",
+    text: `Claro, les pasa a casi todos. El tema es que muchas veces, mientras esperan, le escriben a otro. Yo armo un asistente que contesta al instante, pasa precios y agenda el turno. Acá se ve en 1 minuto: ${DEMO_LINK} ¿Se los muestro con sus servicios?`,
+    tip: "Es la respuesta a tu primer mensaje. Recién acá va el video: ya te contestaron y lo van a mirar con ganas.",
+  },
+  {
     id: "precio",
     they: "¿Cuánto sale?",
     stage: "respondio",

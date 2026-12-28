@@ -281,27 +281,27 @@ export const DAILY_GOAL = 25;
 export const COLD_TEMPLATES = [
   {
     id: "primer",
-    label: "Primer mensaje",
+    label: "Pregunta (sin link)",
     text:
-      "¡Hola! ¿Cómo están? Soy Javier, de Tucumán 👋 Encontré {negocio} en Google Maps y les escribo cortito.\n\nArmo asistentes con IA que contestan el WhatsApp al instante (también de noche y los fines de semana), responden precios y agendan turnos solos. Miren cómo funciona en una clínica (1 min):\n{link}\n\n¿Les serviría algo así para {negocio}?",
+      "¡Hola! Soy Javier 👋 Ayudo a {rubro} a no perder {clientes} por contestar tarde el WhatsApp.\n\nLes hago una consulta: si un sábado a las 22 alguien les {consulta}, ¿le contestan en el momento o queda para el lunes?",
   },
   {
     id: "gancho",
-    label: "Con gancho del rubro",
+    label: "Con video",
     text:
-      "¡Hola! ¿Cómo están? Soy Javier, de Tucumán 👋 Una pregunta rápida para {negocio}: {gancho}\n\nArmo asistentes con IA que responden el WhatsApp al instante y agendan solos. Así funciona (1 min):\n{link}\n\nSi les interesa, se los muestro adaptado a ustedes, sin compromiso.",
+      "¡Hola! Soy Javier 👋 {gancho}\n\nAyudo a {rubro} a responder al instante, a cualquier hora. Un ejemplo de 1 minuto:\n{link}\n\n¿Les muestro cómo quedaría para {negocio}?",
   },
   {
     id: "sinweb",
     label: "Ofrecer web",
     text:
-      "¡Hola! ¿Cómo están? Soy Javier, de Tucumán 👋 Encontré {negocio} en Google Maps y {web}.\n\nHago páginas a medida para negocios de acá: con sus servicios y precios, y para que los clientes pidan turno o consulten directo desde ahí. Armé una de muestra, pueden probarla:\n{muestra}\n\n¿Les interesaría que les cuente cómo podría ser la de {negocio}? Sin compromiso.",
+      "¡Hola! Soy Javier 👋 Busqué {negocio} en Google y {web}.\n\nAyudo a {rubro} a tener una donde se vean los precios y se pueda reservar sin esperar respuesta. Armé una de muestra, pruébenla:\n{muestra}\n\n¿Les cuento cómo quedaría la de ustedes?",
   },
   {
     id: "seguimiento",
     label: "Seguimiento 1 (día 3)",
     text:
-      "¡Hola de nuevo! ¿Pudieron ver el video? Si me cuentan más o menos cuántas consultas les entran por día por WhatsApp, les digo cuántas podría responder el asistente solo 🙂",
+      "¡Hola de nuevo! Les dejo un ejemplo de 1 minuto: así contesta el WhatsApp un asistente en una clínica, a cualquier hora 👇\n{link}\n\n¿Les serviría para {negocio}?",
   },
   {
     id: "seguimiento2",
@@ -313,7 +313,7 @@ export const COLD_TEMPLATES = [
     id: "instagram",
     label: "Instagram (sin link)",
     text:
-      "¡Hola! Soy Javier, de Tucumán 👋 Armo asistentes con IA que responden los mensajes de Instagram y WhatsApp al instante y agendan turnos solos. ¿Les puedo pasar un video de 1 minuto de cómo funciona en una clínica?",
+      "¡Hola! Soy Javier 👋 Ayudo a {rubro} a no perder {clientes} por contestar tarde los mensajes. ¿Les paso un video de 1 minuto de cómo funciona?",
   },
 ] as const;
 
@@ -330,11 +330,45 @@ export const WEB_STATUS: Record<string, { label: string; phrase: string }> = {
 /** Plantillas de primer contacto que aplican a este prospecto. */
 export const isFirstTemplate = (id: string, webStatus: string) => id === "primer" || id === "gancho" || (id === "sinweb" && webStatus in WEB_STATUS);
 
-export function fillCold(text: string, l: { name: string; webStatus?: string }, gancho: string): string {
+// Cómo nombrar a cada rubro y qué le suelen preguntar por WhatsApp
+const NICHE_WORDS: Array<[RegExp, { rubro: string; clientes: string; consulta: string }]> = [
+  [/est[ée]tic|cosmet|depila/i, { rubro: "centros de estética", clientes: "clientas", consulta: "pregunta el precio de un tratamiento" }],
+  [/odont|dent/i, { rubro: "consultorios odontológicos", clientes: "pacientes", consulta: "pide un turno por dolor de muela" }],
+  [/concesion|autos|usados/i, { rubro: "agencias de autos", clientes: "compradores", consulta: "pregunta si un auto sigue disponible" }],
+  [/kinesio|psico|consultorios chicos/i, { rubro: "consultorios", clientes: "pacientes", consulta: "pide un turno" }],
+  [/m[ée]dic|cl[ií]nic|policons/i, { rubro: "centros médicos", clientes: "pacientes", consulta: "pide un turno" }],
+  [/veterin/i, { rubro: "veterinarias", clientes: "clientes", consulta: "pide un turno para su mascota" }],
+  [/inmobil/i, { rubro: "inmobiliarias", clientes: "interesados", consulta: "pregunta si una propiedad sigue disponible" }],
+  [/salon(es)? y|eventos|quintas/i, { rubro: "salones de eventos", clientes: "reservas", consulta: "pregunta si tienen libre una fecha" }],
+  [/turismo|caba[ñn]a|hotel/i, { rubro: "alojamientos", clientes: "reservas", consulta: "pregunta si hay lugar para el finde" }],
+  [/academ|institut/i, { rubro: "institutos", clientes: "alumnos", consulta: "pregunta horarios y precios de un curso" }],
+  [/gimnas|pilates|yoga|estudios/i, { rubro: "gimnasios y estudios", clientes: "alumnos", consulta: "pregunta cuánto sale la cuota" }],
+  [/peluq|barber/i, { rubro: "peluquerías y barberías", clientes: "clientes", consulta: "pide un turno" }],
+  [/infoprod|coach/i, { rubro: "coaches y creadores de cursos", clientes: "ventas", consulta: "pregunta por el programa" }],
+  [/[óo]ptic/i, { rubro: "ópticas", clientes: "clientes", consulta: "pregunta el precio de unos lentes" }],
+];
+
+function nicheWords(category: string, name: string) {
+  const w = NICHE_WORDS.find(([re]) => re.test(category))?.[1] ?? { rubro: "negocios", clientes: "clientes", consulta: "pregunta un precio" };
+  // Si el nombre dice que hacen láser, la pregunta va directo a eso
+  return w.rubro === "centros de estética" && /l[áa]ser|soprano|depil/i.test(name) ? { ...w, consulta: "pregunta cuánto sale una sesión de láser" } : w;
+}
+
+/** "Mas Esthetic - Centro Oficial Soprano" → "Mas Esthetic": nadie nombra a un negocio con el título entero de Maps. */
+export function shortName(name: string): string {
+  const s = name.split(/\s+[-–—|•·]+\s+|\s*[|,]\s*/)[0].trim();
+  return s.length >= 4 ? s : name.trim();
+}
+
+export function fillCold(text: string, l: { name: string; category?: string; webStatus?: string }, gancho: string): string {
+  const w = nicheWords(l.category ?? "", l.name);
   return text
-    .replaceAll("{negocio}", l.name)
+    .replaceAll("{negocio}", shortName(l.name))
+    .replaceAll("{rubro}", w.rubro)
+    .replaceAll("{clientes}", w.clientes)
+    .replaceAll("{consulta}", w.consulta)
     .replaceAll("{web}", (WEB_STATUS[l.webStatus ?? ""] ?? WEB_STATUS.none).phrase)
-    .replaceAll("{gancho}", gancho || "¿cuántas consultas por WhatsApp les quedan sin responder fuera de horario?")
+    .replaceAll("{gancho}", gancho || "¿Cuántas consultas por WhatsApp les quedan sin responder fuera de horario?")
     .replaceAll("{muestra}", WEB_DEMO_LINK)
     .replaceAll("{link}", DEMO_LINK);
 }
