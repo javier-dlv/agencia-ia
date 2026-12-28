@@ -7,7 +7,7 @@ import type { Lead, LeadEvent } from "@/generated/prisma/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { recordSend, setLeadStatus, updateLeadNotes } from "@/lib/actions";
-import { COLD_TEMPLATES, LEAD_STATUSES, STEP_LABELS, WEB_STATUS, fillCold, isOutOfProvince, templateForStep, waUrl } from "@/lib/market";
+import { COLD_TEMPLATES, LEAD_STATUSES, STEP_LABELS, WEB_STATUS, fillCold, isOutOfProvince, templateForStep, waUrl, type Channel } from "@/lib/market";
 import { cn } from "@/lib/utils";
 
 const STATUS_COLOR: Record<string, string> = {
@@ -39,7 +39,7 @@ export function LeadRow({ lead, gancho }: { lead: LeadWithEvents; gancho: string
   const [notes, setNotes] = useState(lead.notes);
   const template = COLD_TEMPLATES.find((t) => t.id === tpl) ?? COLD_TEMPLATES[0];
   const text = fillCold(template.text, lead, gancho);
-  const markSent = () => start(() => recordSend(lead.id, tpl, text));
+  const markSent = (channel: Channel) => start(() => recordSend(lead.id, tpl, text, channel));
 
   return (
     <li className={cn("space-y-3 rounded-xl border bg-card p-4", ["descartado", "no", "sin_respuesta"].includes(lead.status) && "opacity-60")}>
@@ -123,7 +123,7 @@ export function LeadRow({ lead, gancho }: { lead: LeadWithEvents; gancho: string
           <summary className="cursor-pointer select-none px-3 py-2 text-sm font-medium">Mensaje para mandarle</summary>
           <div className="space-y-2 px-3 pb-3">
             <div className="flex flex-wrap gap-1.5">
-              {COLD_TEMPLATES.filter((t) => t.id !== "sinweb" || WEB_STATUS[lead.webStatus]).map((t) => (
+              {COLD_TEMPLATES.filter((t) => (t.id !== "sinweb" && t.id !== "igweb") || WEB_STATUS[lead.webStatus]).map((t) => (
                 <Button key={t.id} size="sm" variant={t.id === tpl ? "default" : "outline"} className="h-7 px-2.5 text-xs" onClick={() => setTpl(t.id)}>
                   {t.label}
                 </Button>
@@ -133,14 +133,14 @@ export function LeadRow({ lead, gancho }: { lead: LeadWithEvents; gancho: string
             <div className="flex flex-wrap gap-2">
               {lead.isMobile && (
                 <Button asChild size="sm" className="bg-emerald-600 text-white hover:bg-emerald-700">
-                  <a href={waUrl(lead.phoneIntl || lead.phone, text)} target="_blank" rel="noreferrer" onClick={markSent}>
+                  <a href={waUrl(lead.phoneIntl || lead.phone, text)} target="_blank" rel="noreferrer" onClick={() => markSent("whatsapp")}>
                     <MessageCircle /> Abrir en WhatsApp
                   </a>
                 </Button>
               )}
               {!lead.isMobile && lead.phone && (
                 <Button asChild size="sm" variant="outline" title="Algunos negocios usan WhatsApp Business en el fijo">
-                  <a href={waUrl(lead.phoneIntl || lead.phone, text)} target="_blank" rel="noreferrer" onClick={markSent}>
+                  <a href={waUrl(lead.phoneIntl || lead.phone, text)} target="_blank" rel="noreferrer" onClick={() => markSent("whatsapp")}>
                     <MessageCircle /> Probar WhatsApp
                   </a>
                 </Button>
@@ -154,7 +154,7 @@ export function LeadRow({ lead, gancho }: { lead: LeadWithEvents; gancho: string
                     onClick={() => {
                       navigator.clipboard.writeText(text);
                       toast.success("Mensaje copiado: pegalo en el DM");
-                      markSent();
+                      markSent("instagram");
                     }}
                   >
                     <AtSign /> Copiar y abrir Instagram
@@ -167,7 +167,7 @@ export function LeadRow({ lead, gancho }: { lead: LeadWithEvents; gancho: string
                 onClick={async () => {
                   await navigator.clipboard.writeText(text);
                   toast.success("Mensaje copiado");
-                  markSent();
+                  markSent(tpl === "instagram" || tpl === "igweb" ? "instagram" : "whatsapp");
                 }}
               >
                 <Copy /> Copiar
@@ -193,7 +193,7 @@ export function LeadRow({ lead, gancho }: { lead: LeadWithEvents; gancho: string
                 {lead.events.map((e) => (
                   <li key={e.id}>
                     {fmtDay(e.createdAt)} ·{" "}
-                    {e.kind === "mensaje" ? `Mensaje: ${TPL_LABEL[e.label] ?? e.label}` : `Estado: ${LEAD_STATUSES[e.label as keyof typeof LEAD_STATUSES] ?? e.label}`}
+                    {e.kind === "toque" ? "Reaccioné o comenté en Instagram" : e.kind === "mensaje" ? `Mensaje: ${TPL_LABEL[e.label] ?? e.label}` : `Estado: ${LEAD_STATUSES[e.label as keyof typeof LEAD_STATUSES] ?? e.label}`}
                   </li>
                 ))}
               </ul>

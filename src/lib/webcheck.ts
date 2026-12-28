@@ -1,9 +1,10 @@
 // Lee la web de un negocio y busca el email que publican.
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
+import { findInstagram } from "./instagram";
 
 export type WebStatus = "none" | "social" | "ok" | "broken" | "unreadable";
-export type WebResult = { webStatus: WebStatus; email: string };
+export type WebResult = { webStatus: WebStatus; email: string; instagram?: string };
 
 const TIMEOUT = 10_000;
 const MAX_BYTES = 1_500_000;
@@ -13,6 +14,8 @@ const UA = "Mozilla/5.0 (compatible; SiteCheck/1.0)";
 // Links que no son una web propia: redes, mensajería, agregadores y plataformas de turnos
 const NOT_OWN_SITE =
   /(^|\.)(facebook\.com|fb\.com|fb\.me|instagram\.com|tiktok\.com|x\.com|twitter\.com|youtube\.com|linkedin\.com|wa\.me|wa\.link|whatsapp\.com|linktr\.ee|linktree\.com|beacons\.ai|bio\.link|bio\.site|taplink\.cc|agendapro\.com|fresha\.com|booksy\.com|calendly\.com|doctoralia\.com\.ar|mercadolibre\.com\.ar|google\.com|goo\.gl)$/i;
+
+const LINK_PAGES = /\/\/([\w-]+\.)*(linktr\.ee|linktree\.com|beacons\.ai|bio\.link|bio\.site|taplink\.cc)\//i;
 
 export function isOwnSite(website: string): boolean {
   try {
@@ -128,7 +131,12 @@ function errorCode(e: unknown): string {
 
 export async function checkWebsite(l: { website: string; instagram: string }): Promise<WebResult> {
   if (!l.website) return { webStatus: l.instagram ? "social" : "none", email: "" };
-  if (!isOwnSite(l.website)) return { webStatus: "social", email: "" };
+  if (!isOwnSite(l.website)) {
+    // Páginas de links tipo Linktree: suelen tener el Instagram
+    let instagram = "";
+    if (LINK_PAGES.test(l.website)) instagram = await getPage(l.website).then((p) => findInstagram(p.html), () => "");
+    return { webStatus: "social", email: "", instagram };
+  }
   let home;
   try {
     home = await getPage(l.website);
@@ -140,6 +148,7 @@ export async function checkWebsite(l: { website: string; instagram: string }): P
   if (home.status === 404 || home.status === 410) return { webStatus: "broken", email: "" };
   if (home.status >= 400) return { webStatus: "unreadable", email: "" };
 
+  let instagram = findInstagram(home.html);
   let emails = extractEmails(home.html, home.url.hostname);
   if (!emails.length) {
     const links = contactLinks(home.html, home.url);
@@ -147,12 +156,15 @@ export async function checkWebsite(l: { website: string; instagram: string }): P
     for (const link of tries) {
       try {
         const page = await getPage(link);
-        if (page.status < 400) emails = extractEmails(page.html, home.url.hostname);
+        if (page.status < 400) {
+          emails = extractEmails(page.html, home.url.hostname);
+          instagram ||= findInstagram(page.html);
+        }
       } catch {
         // página de contacto caída: se prueba la siguiente
       }
       if (emails.length) break;
     }
   }
-  return { webStatus: "ok", email: emails[0] ?? "" };
+  return { webStatus: "ok", email: emails[0] ?? "", instagram };
 }

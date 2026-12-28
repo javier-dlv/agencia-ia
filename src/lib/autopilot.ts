@@ -49,18 +49,22 @@ async function checkWebs(runId: string) {
   });
   let websChecked = 0;
   let emailsFound = 0;
+  let igFound = 0;
   const queue = [...leads];
   await Promise.all(
     Array.from({ length: WEBS_AT_ONCE }, async () => {
       for (let l = queue.shift(); l; l = queue.shift()) {
-        const res = await checkWebsite(l);
-        await prisma.lead.update({ where: { id: l.id }, data: { ...res, webCheckedAt: new Date() } });
+        const { instagram, ...res } = await checkWebsite(l);
+        const foundIg = !l.instagram && instagram ? { instagram, noInstagram: false } : {};
+        await prisma.lead.update({ where: { id: l.id }, data: { ...res, ...foundIg, webCheckedAt: new Date() } });
+        if (foundIg.instagram) igFound++;
         if (l.website) websChecked++;
         if (res.email) emailsFound++;
       }
     }),
   );
   await prisma.autopilotRun.update({ where: { id: runId }, data: { websChecked, emailsFound } });
+  console.log(`[piloto] ${igFound} cuentas de Instagram encontradas en webs`);
   return { websChecked, emailsFound };
 }
 

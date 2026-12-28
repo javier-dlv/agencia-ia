@@ -130,6 +130,10 @@ model Lead {
   website       String    @default("")
   instagram     String    @default("")
   mapsUrl       String    @default("")
+  /// Se buscó y no tiene (o no se encontró) cuenta de Instagram
+  noInstagram   Boolean   @default(false)
+  /// Por dónde le escribiste: "" todavía no / WhatsApp viejo | whatsapp | instagram
+  channel       String    @default("")
   /// Email publicado en su web
   email         String    @default("")
   /// "" sin revisar | none sin web en Google | social solo redes o link externo | ok | broken no anda | unreadable no se pudo leer
@@ -164,11 +168,13 @@ model LeadEvent {
   id        String   @id @default(cuid())
   leadId    String
   lead      Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
-  /// mensaje | estado
+  /// mensaje | toque (reaccionar o comentar en Instagram) | estado
   kind      String
   /// Etapa o estado (primer, seguimiento1, interesado, …)
   label     String
   text      String   @default("")
+  /// whatsapp | instagram
+  channel   String   @default("")
   createdAt DateTime @default(now())
 
   @@index([leadId])

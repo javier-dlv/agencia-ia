@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight, CheckCircle2, Circle, CircleDot, Target } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { pipelineSummary } from "@/lib/pipeline";
-import { DAILY_GOAL } from "@/lib/market";
+import { IG_DAILY } from "@/lib/market";
 import { CURRENT_PHASE, ROADMAP } from "@/lib/constants";
 import { PageContainer, PageHeader } from "@/components/shared/page";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -51,8 +51,8 @@ export default async function HomePage() {
               {today.due} {today.due === 1 ? "seguimiento" : "seguimientos"} + {today.fresh} {today.fresh === 1 ? "nuevo" : "nuevos"} para escribir
             </p>
             <p className="text-sm text-muted-foreground">
-              Llevás {today.sent} de {DAILY_GOAL} mensajes · {today.hot} {today.hot === 1 ? "conversación caliente" : "conversaciones calientes"} en el Pipeline
-              {today.newMobiles === 0 && " · No quedan prospectos nuevos con WhatsApp: buscá más en Prospección"}
+              Llevás {today.sent} de {IG_DAILY} mensajes por Instagram · {today.hot} {today.hot === 1 ? "conversación caliente" : "conversaciones calientes"} en el Pipeline
+              {today.igNew === 0 && " · No quedan prospectos nuevos: buscá más en Prospección"}
             </p>
           </div>
           <div className="flex gap-2">

@@ -7,13 +7,14 @@ import type { Lead } from "@/generated/prisma/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { recordSend, setLeadStatus } from "@/lib/actions";
-import { COLD_TEMPLATES, STEP_LABELS, WEB_STATUS, fillCold, isFirstTemplate, templateForStep, waUrl } from "@/lib/market";
+import { IgCard } from "@/components/pipeline/ig-card";
+import { COLD_TEMPLATES, STEP_LABELS, WEB_STATUS, fillCold, isFirstTemplate, templateForStep, waUrl, type Channel } from "@/lib/market";
 import { cn } from "@/lib/utils";
 
-type Item = { lead: Lead; gancho: string };
+export type Item = { lead: Lead; gancho: string };
 type Outcome = "enviado" | "salteado" | "respondio" | "descartado";
 
-export function SendMode({ items: initial, alreadySent: initialSent, goal }: { items: Item[]; alreadySent: number; goal: number }) {
+export function SendMode({ items: initial, alreadySent: initialSent, goal, channel }: { items: Item[]; alreadySent: number; goal: number; channel: Channel }) {
   // La cola se congela al entrar: cada envío refresca la página y si no, la lista se correría
   const [items] = useState(initial);
   const [alreadySent] = useState(initialSent);
@@ -31,7 +32,7 @@ export function SendMode({ items: initial, alreadySent: initialSent, goal }: { i
         <p>
           {alreadySent >= goal
             ? `Ya mandaste ${alreadySent} mensajes hoy. ¡Meta cumplida! Mañana seguimos.`
-            : "No quedan prospectos nuevos con WhatsApp ni seguimientos para hoy. Buscá más negocios en Prospección."}
+            : "No quedan prospectos nuevos ni seguimientos para hoy por este canal. Buscá más negocios en Prospección."}
         </p>
         <Button asChild variant="outline">
           <Link href="/prospeccion">Ir a Prospección</Link>
@@ -58,6 +59,12 @@ export function SendMode({ items: initial, alreadySent: initialSent, goal }: { i
     );
   }
 
+  const next = (outcome?: Outcome) => {
+    if (outcome) setDone((d) => ({ ...d, [item.lead.id]: outcome }));
+    setOpened(false);
+    setIdx((i) => i + 1);
+  };
+
   return (
     <div className="space-y-4">
       <div className="space-y-1.5">
@@ -74,6 +81,9 @@ export function SendMode({ items: initial, alreadySent: initialSent, goal }: { i
         </div>
       </div>
 
+      {channel === "instagram" ? (
+        <IgCard key={item.lead.id} item={item} onSent={() => setDone((d) => ({ ...d, [item.lead.id]: "enviado" }))} onNext={next} />
+      ) : (
       <Card
         key={item.lead.id}
         item={item}
@@ -81,25 +91,17 @@ export function SendMode({ items: initial, alreadySent: initialSent, goal }: { i
         pending={pending}
         onOpen={(tpl, text) => {
           setOpened(true);
-          start(() => recordSend(item.lead.id, tpl, text));
+          start(() => recordSend(item.lead.id, tpl, text, "whatsapp"));
           setDone((d) => ({ ...d, [item.lead.id]: "enviado" }));
         }}
-        onNext={() => {
-          setOpened(false);
-          setIdx((i) => i + 1);
-        }}
-        onSkip={() => {
-          setDone((d) => ({ ...d, [item.lead.id]: "salteado" }));
-          setOpened(false);
-          setIdx((i) => i + 1);
-        }}
+        onNext={() => next()}
+        onSkip={() => next("salteado")}
         onStatus={(status: "respondio" | "descartado") => {
           start(() => setLeadStatus(item.lead.id, status));
-          setDone((d) => ({ ...d, [item.lead.id]: status }));
-          setOpened(false);
-          setIdx((i) => i + 1);
+          next(status);
         }}
       />
+      )}
     </div>
   );
 }
@@ -176,7 +178,7 @@ function Card({
 
       {!opened ? (
         <div className="flex flex-col gap-2 sm:flex-row">
-          <Button asChild size="lg" className="flex-1 bg-emerald-600 text-white hover:bg-emerald-700">
+          <Button asChild size="lg" className="bg-emerald-600 text-white hover:bg-emerald-700 sm:flex-1">
             <a href={waUrl(lead.phoneIntl || lead.phone, text)} target="_blank" rel="noreferrer" onClick={() => onOpen(tpl, text)}>
               <MessageCircle /> Abrir en WhatsApp
             </a>

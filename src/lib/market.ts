@@ -276,6 +276,9 @@ export function templateForStep(step: number, hasMobile: boolean): string {
 }
 
 export const DAILY_GOAL = 25;
+/** Instagram no publica un tope; 15 mensajes en frío por día es un ritmo prudente para cuidar la cuenta. */
+export const IG_DAILY = 15;
+export type Channel = "instagram" | "whatsapp";
 
 /** Mensajes para negocios que no te conocen. {negocio}, {gancho}, {link}. */
 export const COLD_TEMPLATES = [
@@ -313,7 +316,19 @@ export const COLD_TEMPLATES = [
     id: "instagram",
     label: "Instagram (sin link)",
     text:
-      "¡Hola! Soy Javier 👋 Ayudo a {rubro} a no perder {clientes} por contestar tarde los mensajes. ¿Les paso un video de 1 minuto de cómo funciona?",
+      "¡Hola! Soy Javier 👋 {detalle}\n\nAyudo a {rubro} a no perder {clientes} por contestar tarde los mensajes. Les hago una consulta: si un sábado a las 22 alguien les {consulta}, ¿le contestan en el momento o queda para el lunes?",
+  },
+  {
+    id: "igweb",
+    label: "Instagram: ofrecer web",
+    text:
+      "¡Hola! Soy Javier 👋 {detalle}\n\nBusqué {negocio} en Google y {web}. Ayudo a {rubro} a tener una donde se vean los precios y se pueda reservar sin esperar respuesta. ¿Les paso una de ejemplo que armé?",
+  },
+  {
+    id: "igwa",
+    label: "WhatsApp después de Instagram",
+    text:
+      "¡Hola! Soy Javier 👋 Hace unos días les escribí por Instagram, capaz quedó en solicitudes.\n\nAyudo a {rubro} a no perder {clientes} por contestar tarde los mensajes. ¿Les paso un video de 1 minuto de cómo funciona?",
   },
 ] as const;
 
@@ -329,6 +344,7 @@ export const WEB_STATUS: Record<string, { label: string; phrase: string }> = {
 
 /** Plantillas de primer contacto que aplican a este prospecto. */
 export const isFirstTemplate = (id: string, webStatus: string) => id === "primer" || id === "gancho" || (id === "sinweb" && webStatus in WEB_STATUS);
+export const isFirstIg = (id: string, webStatus: string) => id === "instagram" || (id === "igweb" && webStatus in WEB_STATUS);
 
 // Cómo nombrar a cada rubro y qué le suelen preguntar por WhatsApp
 const NICHE_WORDS: Array<[RegExp, { rubro: string; clientes: string; consulta: string }]> = [
@@ -360,9 +376,10 @@ export function shortName(name: string): string {
   return s.length >= 4 ? s : name.trim();
 }
 
-export function fillCold(text: string, l: { name: string; category?: string; webStatus?: string }, gancho: string): string {
+export function fillCold(text: string, l: { name: string; category?: string; webStatus?: string }, gancho: string, detalle = ""): string {
   const w = nicheWords(l.category ?? "", l.name);
   return text
+    .replace(" {detalle}", detalle.trim() ? ` ${detalle.trim()}` : "")
     .replaceAll("{negocio}", shortName(l.name))
     .replaceAll("{rubro}", w.rubro)
     .replaceAll("{clientes}", w.clientes)

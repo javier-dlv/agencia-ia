@@ -27,6 +27,7 @@ const VIEWS = {
 const WEB_FILTERS = {
   sin: { label: "🌐 Sin web", where: { webStatus: { in: ["none", "social"] } } },
   rota: { label: "🌐 Web que no anda", where: { webStatus: "broken" } },
+  ig: { label: "📷 Con Instagram", where: { instagram: { not: "" } } },
   email: { label: "✉ Con email", where: { email: { not: "" } } },
 } satisfies Record<string, { label: string; where: Prisma.LeadWhereInput }>;
 

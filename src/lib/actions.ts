@@ -7,7 +7,8 @@ import { after } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { CATEGORIES, STATUSES, type Service } from "@/lib/constants";
-import { CADENCE_DAYS, CONTACT_STATUSES, LEAD_STATUSES, MAX_STEPS, NICHE_STATUSES, REGIONS, RELATIONS } from "@/lib/market";
+import { CADENCE_DAYS, CONTACT_STATUSES, LEAD_STATUSES, MAX_STEPS, NICHE_STATUSES, REGIONS, RELATIONS, type Channel } from "@/lib/market";
+import { igProfile, igUser } from "@/lib/instagram";
 import { ZONES } from "@/lib/places";
 import { searchAndSave } from "@/lib/search";
 import { executeRun, startRun } from "@/lib/autopilot";
@@ -352,7 +353,7 @@ const DAY = 24 * 3600_000;
  * Registra un mensaje enviado (primero o seguimiento): avanza la etapa y agenda el próximo paso.
  * Si el prospecto ya estaba en otra etapa (respondió, interesado…), solo lo anota.
  */
-export async function recordSend(id: string, templateId: string, text: string) {
+export async function recordSend(id: string, templateId: string, text: string, channel: Channel) {
   const lead = await prisma.lead.findUnique({ where: { id }, select: { status: true, step: true } });
   if (!lead) return;
   const now = new Date();
@@ -361,10 +362,35 @@ export async function recordSend(id: string, templateId: string, text: string) {
   await prisma.lead.update({
     where: { id },
     data: inCadence
-      ? { status: "contactado", step, lastContactAt: now, nextActionAt: new Date(now.getTime() + CADENCE_DAYS[step - 1] * DAY) }
+      ? { status: "contactado", channel, step, lastContactAt: now, nextActionAt: new Date(now.getTime() + CADENCE_DAYS[step - 1] * DAY) }
       : { lastContactAt: now },
   });
-  await prisma.leadEvent.create({ data: { leadId: id, kind: "mensaje", label: templateId, text } });
+  await prisma.leadEvent.create({ data: { leadId: id, kind: "mensaje", label: templateId, text, channel } });
+  refreshAll();
+}
+
+/** Reaccionaste o comentaste en Instagram (ahí no se puede mandar un segundo mensaje). Si no contesta en 3 días, se cierra. */
+export async function recordTouch(id: string) {
+  const now = new Date();
+  await prisma.lead.update({
+    where: { id },
+    data: { step: MAX_STEPS, lastContactAt: now, nextActionAt: new Date(now.getTime() + CADENCE_DAYS[MAX_STEPS - 1] * DAY) },
+  });
+  await prisma.leadEvent.create({ data: { leadId: id, kind: "toque", label: "toque", channel: "instagram" } });
+  refreshAll();
+}
+
+export async function saveInstagram(id: string, value: string): Promise<{ user?: string; error?: string }> {
+  const user = igUser(value);
+  if (!user) return { error: "No parece un usuario de Instagram. Pegá el link del perfil o el @usuario." };
+  await prisma.lead.update({ where: { id }, data: { instagram: igProfile(user), noInstagram: false } });
+  refreshAll();
+  return { user };
+}
+
+/** No tiene Instagram: sale de esa cola, pero sigue disponible para WhatsApp. */
+export async function markNoInstagram(id: string) {
+  await prisma.lead.update({ where: { id }, data: { noInstagram: true } });
   refreshAll();
 }
 
