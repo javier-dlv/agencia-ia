@@ -295,7 +295,7 @@ export const COLD_TEMPLATES = [
     id: "sinweb",
     label: "Ofrecer web",
     text:
-      "¡Hola! ¿Cómo están? Soy Javier, de Tucumán 👋 Encontré {negocio} en Google Maps y {web}.\n\nHago páginas a medida para negocios de acá: con sus servicios y precios, y para que los clientes pidan turno o consulten directo desde ahí.\n\n¿Les interesaría que les cuente cómo podría ser la de {negocio}? Sin compromiso.",
+      "¡Hola! ¿Cómo están? Soy Javier, de Tucumán 👋 Encontré {negocio} en Google Maps y {web}.\n\nHago páginas a medida para negocios de acá: con sus servicios y precios, y para que los clientes pidan turno o consulten directo desde ahí. Armé una de muestra, pueden probarla:\n{muestra}\n\n¿Les interesaría que les cuente cómo podría ser la de {negocio}? Sin compromiso.",
   },
   {
     id: "seguimiento",
@@ -317,6 +317,9 @@ export const COLD_TEMPLATES = [
   },
 ] as const;
 
+/** Web de muestra (estética ficticia). */
+export const WEB_DEMO_LINK = "https://javier-automatizacion-ia.up.railway.app/demos/azahar";
+
 /** Estado de la web de un prospecto (lo completa el piloto automático). */
 export const WEB_STATUS: Record<string, { label: string; phrase: string }> = {
   none: { label: "🌐 Sin web en Google", phrase: "vi que no les figura una página web" },
@@ -332,6 +335,7 @@ export function fillCold(text: string, l: { name: string; webStatus?: string }, 
     .replaceAll("{negocio}", l.name)
     .replaceAll("{web}", (WEB_STATUS[l.webStatus ?? ""] ?? WEB_STATUS.none).phrase)
     .replaceAll("{gancho}", gancho || "¿cuántas consultas por WhatsApp les quedan sin responder fuera de horario?")
+    .replaceAll("{muestra}", WEB_DEMO_LINK)
     .replaceAll("{link}", DEMO_LINK);
 }
 

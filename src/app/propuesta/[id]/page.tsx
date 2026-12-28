@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { CalendarClock, Check, MessageCircle, PlayCircle } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { SESSION_COOKIE } from "@/lib/auth";
-import { DEMO_LINK } from "@/lib/market";
+import { DEMO_LINK, WEB_DEMO_LINK } from "@/lib/market";
 import { FOUNDER, NEXT_STEPS, TERMS, expand, fmtARS, fmtUSD, planById } from "@/lib/sales";
 import { waLink } from "@/lib/text";
 import { Avatar } from "@/components/profile/cv-parts";
@@ -94,7 +94,7 @@ export default async function ProposalPage({ params }: PageProps<"/propuesta/[id
             </li>
           ))}
         </ul>
-        <a href={DEMO_LINK} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-700 underline dark:text-emerald-400 print:hidden">
+        <a href={plan.id === "web" ? WEB_DEMO_LINK : DEMO_LINK} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-700 underline dark:text-emerald-400 print:hidden">
           <PlayCircle className="size-4" /> Volver a ver la demo
         </a>
       </section>

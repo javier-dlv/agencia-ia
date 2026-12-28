@@ -55,7 +55,6 @@ export const PLANS: Plan[] = [
     tagline: "Su propia web que vende y agenda",
     setup: 600,
     monthly: 70,
-    soon: true,
     days: "3 a 4 semanas",
     forWho: "Negocios que quieren dejar de depender de apps de turnos genéricas.",
     includes: [

@@ -204,6 +204,31 @@ async function main() {
     console.log(`Prospectos: ${leads.length} · con teléfono ${withPhone} · celular ${mobiles} · con Instagram ${ig} · otra provincia ${out}`);
   }
 
+  // Proyecto 2: se agrega una sola vez; después se edita desde el panel
+  if ((await prisma.profile.count()) > 0 && !(await prisma.project.findUnique({ where: { slug: "web-estetica-turnos" } }))) {
+    await prisma.project.create({
+      data: {
+        slug: "web-estetica-turnos",
+        title: "Web con turnos online para estéticas",
+        summary: "Página a medida con servicios, precios, reserva de turnos con seña y un panel para que la dueña maneje el día.",
+        category: "web",
+        status: "terminado",
+        isPractice: true,
+        client: "Demo: Azahar Estética (negocio ficticio)",
+        industry: "Estética y belleza",
+        problem:
+          "Muchas estéticas no tienen web propia: responden los mismos precios todo el día por WhatsApp, coordinan cada turno a mano y pierden plata cuando una clienta no viene.",
+        solution:
+          "Una web donde la clienta ve los precios, elige un horario libre y reserva. Del otro lado, la dueña ve su agenda, las señas, las sesiones que le quedan a cada pack y a quién conviene volver a escribirle. Es una muestra interactiva: los datos son inventados y el pago está simulado.",
+        stack: ["Next.js", "TypeScript", "Railway"],
+        demoUrl: "/demos/azahar",
+        isPublic: true,
+        order: 2,
+      },
+    });
+    console.log("Proyecto agregado: web para estéticas.");
+  }
+
   const existing = await prisma.profile.findUnique({ where: { id: "main" } });
   if (existing) {
     console.log("Ya hay perfil: no se modifica.");
