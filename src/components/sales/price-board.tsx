@@ -55,7 +55,7 @@ export function PriceBoard() {
         </label>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
         {PLANS.map((p) => {
           const setup = founder ? p.setup * (1 - FOUNDER.setupDiscount) : p.setup;
           return (

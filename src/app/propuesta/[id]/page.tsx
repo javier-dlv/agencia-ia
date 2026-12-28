@@ -4,8 +4,7 @@ import { notFound } from "next/navigation";
 import { CalendarClock, Check, MessageCircle, PlayCircle } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { SESSION_COOKIE } from "@/lib/auth";
-import { DEMO_LINK, WEB_DEMO_LINK } from "@/lib/market";
-import { FOUNDER, NEXT_STEPS, TERMS, expand, fmtARS, fmtUSD, planById } from "@/lib/sales";
+import { FOUNDER, demoFor, expand, fmtARS, fmtUSD, planById, stepsFor, termsFor } from "@/lib/sales";
 import { waLink } from "@/lib/text";
 import { Avatar } from "@/components/profile/cv-parts";
 import { PrintButton } from "@/components/sales/print-button";
@@ -67,7 +66,7 @@ export default async function ProposalPage({ params }: PageProps<"/propuesta/[id
           {plan.name}: {plan.tagline.toLowerCase()}
         </h1>
         <p className="text-muted-foreground">
-          {greeting}gracias por tu tiempo en la llamada. Te dejo por escrito lo que hablamos, cuánto sale y cómo seguimos.
+          {greeting ? `${greeting}gracias` : "Gracias"} por tu tiempo en la llamada. Te dejo por escrito lo que hablamos, cuánto sale y cómo seguimos.
         </p>
       </section>
 
@@ -94,7 +93,7 @@ export default async function ProposalPage({ params }: PageProps<"/propuesta/[id
             </li>
           ))}
         </ul>
-        <a href={plan.id === "web" ? WEB_DEMO_LINK : DEMO_LINK} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-700 underline dark:text-emerald-400 print:hidden">
+        <a href={demoFor(plan.id)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-700 underline dark:text-emerald-400 print:hidden">
           <PlayCircle className="size-4" /> Volver a ver la demo
         </a>
       </section>
@@ -132,7 +131,7 @@ export default async function ProposalPage({ params }: PageProps<"/propuesta/[id
       <section className="space-y-3 print:break-inside-avoid">
         <h2 className="text-lg font-semibold">Cómo seguimos</h2>
         <ol className="space-y-2">
-          {NEXT_STEPS.map((s, i) => (
+          {stepsFor(plan.id).map((s, i) => (
             <li key={s} className="flex gap-3 text-sm">
               <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-foreground text-xs font-semibold text-background">
                 {i + 1}
@@ -146,7 +145,7 @@ export default async function ProposalPage({ params }: PageProps<"/propuesta/[id
       <section className="space-y-2 print:break-inside-avoid">
         <h2 className="text-lg font-semibold">Condiciones</h2>
         <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-          {TERMS.map((t) => (
+          {termsFor(plan.id).map((t) => (
             <li key={t}>{t}</li>
           ))}
         </ul>

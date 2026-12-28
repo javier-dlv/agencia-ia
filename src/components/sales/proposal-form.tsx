@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { Copy, ExternalLink, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { createProposal } from "@/lib/actions";
-import { DEFAULT_PAINS, FOUNDER, PLANS, planById } from "@/lib/sales";
+import { DEFAULT_PAINS, FOUNDER, PLANS, painsFor, planById } from "@/lib/sales";
 import { waUrl } from "@/lib/market";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -143,6 +143,8 @@ export function ProposalForm({ leads, initialLeadId }: { leads: LeadOption[]; in
           <select
             value={planId}
             onChange={(e) => {
+              // Cambia los dolores sugeridos solo si no los editó
+              if (pains === painsFor(planId).join("\n")) setPains(painsFor(e.target.value).join("\n"));
               setPlanId(e.target.value);
               applyPrice(e.target.value, founder);
             }}

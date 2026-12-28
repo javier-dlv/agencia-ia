@@ -1,4 +1,4 @@
-import { DEMO_LINK } from "./market";
+import { DEMO_LINK, WEB_DEMO_LINK } from "./market";
 
 // Precios y paquetes. Se cobran en pesos al dólar oficial (venta Banco Nación) del día.
 
@@ -50,6 +50,22 @@ export const PLANS: Plan[] = [
     ],
   },
   {
+    id: "web-sola",
+    name: "Web con turnos online",
+    tagline: "Tu propia web, con reservas",
+    setup: 300,
+    monthly: 25,
+    days: "2 a 3 semanas",
+    forWho: "Negocios sin web, o con la web caída, que hoy muestran todo por Instagram.",
+    includes: [
+      "Web propia con tus servicios, precios, fotos y colores",
+      "Reservas online: la clienta elige un horario libre y listo",
+      "Seña por Mercado Pago al reservar",
+      "Panel para ver la agenda del día y los turnos que entran",
+      "Botón directo a tu WhatsApp y mapa para llegar",
+    ],
+  },
+  {
     id: "web",
     name: "Web a medida + Asistente",
     tagline: "Su propia web que vende y agenda",
@@ -93,6 +109,7 @@ export const PRICE_TIPS = [
   "No tires el precio en el primer mensaje. Antes preguntá cuántas consultas les entran por día y cuántas quedan sin contestar.",
   "Anclá en lo que pierden: si una sesión sale $40.000 y el asistente recupera 2 clientas por mes, ya se pagó solo.",
   "Ofrecé siempre la demo de 15 min antes de mandar la propuesta: el que la ve, compra mucho más.",
+  "Si no tienen web, empezá por la Web con turnos online. Cuando la estén usando, ofreceles sumar el asistente.",
   "Recomendá Asistente + Agenda. El plan chico está para que no se vayan si les parece caro.",
   "Comparalo con contratar a alguien: una recepcionista part-time cuesta 10 veces más y no atiende a la noche.",
 ];
@@ -108,6 +125,10 @@ export function expand(line: string): string {
     : "Responde solo las 24 h precios, servicios y horarios, y te avisa cuando alguien quiere hablar con vos";
 }
 
+/** Paquetes que incluyen una web (llevan a la web de muestra en vez del video). */
+export const hasWeb = (planId: string) => planId.startsWith("web");
+export const demoFor = (planId: string) => (hasWeb(planId) ? WEB_DEMO_LINK : DEMO_LINK);
+
 export function priceMessage(plan: Plan, rate: number | null, founder: boolean): string {
   const setup = founder ? plan.setup * (1 - FOUNDER.setupDiscount) : plan.setup;
   const money = (usd: number) => (rate ? `${fmtARS(usd * rate)} (${fmtUSD(usd)})` : fmtUSD(usd));
@@ -118,6 +139,7 @@ export function priceMessage(plan: Plan, rate: number | null, founder: boolean):
     `Instalación: ${money(setup)}${founder ? ` (precio de lanzamiento, 50% off)` : ""}`,
     `Mensual: ${money(plan.monthly)}, sin permanencia`,
     `Listo en ${plan.days}.`,
+    ...(hasWeb(plan.id) ? ["", `Acá podés probar una de muestra: ${WEB_DEMO_LINK}`] : []),
     "",
     "Si querés te lo muestro funcionando en una llamada de 15 minutos, sin compromiso. ¿Te queda bien mañana o pasado?",
   ].join("\n");
@@ -140,6 +162,13 @@ export const REPLIES: Reply[] = [
     stage: "respondio",
     text: "¡Buena pregunta! Depende de qué necesites: hay una versión que solo responde y otra que además da los turnos sola. Para decirte bien, ¿más o menos cuántas consultas les entran por día por WhatsApp e Instagram?",
     tip: "No tires el número todavía: primero que te cuenten el problema. Cuando te respondan, mandá el mensaje de Precios del paquete que corresponda.",
+  },
+  {
+    id: "precio-web",
+    they: "¿Cuánto sale la web?",
+    text: "¡Buena pregunta! Depende de si quieren solo la web con turnos online, o también que el WhatsApp conteste solo. Para decirte bien: hoy, cuando alguien quiere un turno, ¿cómo lo coordinan?",
+    tip: "Para los que contestan al mensaje de Ofrecer web. Cuando te respondan, mandá el mensaje de Precios de Web con turnos online.",
+    stage: "interesado",
   },
   {
     id: "info",
@@ -240,5 +269,24 @@ export const NEXT_STEPS = [
   "Lo armo y lo probás vos primero, hasta que te guste cómo responde.",
   "Lo activamos en tu WhatsApp y abonás el 50% restante.",
 ];
+
+// La web sola no toca el WhatsApp del negocio: cambian los dolores, los pasos y las condiciones.
+const WEB_PAINS = [
+  "No tienen web propia: el que los busca en Google no encuentra precios ni cómo reservar",
+  "Los turnos se coordinan a mano, con mucho ida y vuelta de mensajes",
+  "Clientas que reservan y después no vienen",
+];
+const WEB_STEPS = [
+  "Me confirmás y abonás el 50% de la instalación.",
+  "Me pasás tus servicios, precios, horarios, fotos y logo.",
+  "La armo y la probás vos primero, hasta que te guste.",
+  "La publicamos y abonás el 50% restante.",
+];
+export const painsFor = (planId: string) => (planId === "web-sola" ? WEB_PAINS : DEFAULT_PAINS);
+export const stepsFor = (planId: string) => (planId === "web-sola" ? WEB_STEPS : NEXT_STEPS);
+export const termsFor = (planId: string) =>
+  planId === "web-sola"
+    ? TERMS.filter((t) => !t.startsWith("Los mensajes")).map((t) => t.replace("lo ves funcionando en tu WhatsApp", "la web está publicada"))
+    : TERMS;
 
 export const planById = (id: string) => PLANS.find((p) => p.id === id);
