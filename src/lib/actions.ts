@@ -3,11 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { CATEGORIES, STATUSES, type Service } from "@/lib/constants";
 import { CADENCE_DAYS, CONTACT_STATUSES, LEAD_STATUSES, MAX_STEPS, NICHE_STATUSES, REGIONS, RELATIONS } from "@/lib/market";
-import { MAX_CALLS_PER_SEARCH, MONTHLY_CAP, ZONES, searchZone } from "@/lib/places";
+import { ZONES } from "@/lib/places";
+import { searchAndSave } from "@/lib/search";
+import { executeRun, startRun } from "@/lib/autopilot";
 import { normalizeUrl, slugify, splitList, str } from "@/lib/text";
 import { SESSION_COOKIE, sessionToken } from "@/lib/auth";
 import { PLANS } from "@/lib/sales";
@@ -286,15 +289,6 @@ export async function deleteContact(id: string) {
 
 /* ------------------------------ Prospección ------------------------------ */
 
-export async function callsThisMonth(): Promise<number> {
-  const start = new Date();
-  start.setUTCDate(1);
-  start.setUTCHours(3, 0, 0, 0); // 00:00 en Argentina
-  if (start > new Date()) start.setUTCMonth(start.getUTCMonth() - 1);
-  const agg = await prisma.searchRun.aggregate({ where: { createdAt: { gte: start } }, _sum: { calls: true } });
-  return agg._sum.calls ?? 0;
-}
-
 export async function runSearch(_: FormState, fd: FormData): Promise<FormState> {
   const apiKey = process.env.GOOGLE_PLACES_API_KEY;
   if (!apiKey) return { error: "Falta la clave de Google (GOOGLE_PLACES_API_KEY)." };
@@ -304,33 +298,35 @@ export async function runSearch(_: FormState, fd: FormData): Promise<FormState> 
   if (!category) return { error: "Elegí un rubro o escribí qué buscar" };
   if (!(zone in ZONES)) return { error: "Elegí una zona" };
 
-  const left = MONTHLY_CAP - (await callsThisMonth());
-  if (left <= 0) return { error: `Llegaste al tope gratis del mes (${MONTHLY_CAP} búsquedas). Se renueva el 1°.` };
-
-  let result;
+  let r;
   try {
-    result = await searchZone(apiKey, category, zone, Math.min(left, MAX_CALLS_PER_SEARCH));
+    r = await searchAndSave(apiKey, category, zone);
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Error al buscar en Google";
     console.error(`[prospeccion] ERROR "${category}" (${zone}): ${msg}`);
     return { error: msg };
   }
-
-  const existing = new Set(
-    (await prisma.lead.findMany({ where: { placeId: { in: result.leads.map((l) => l.placeId) } }, select: { placeId: true } })).map((l) => l.placeId),
-  );
-  const fresh = result.leads.filter((l) => !existing.has(l.placeId));
-  if (fresh.length) {
-    await prisma.lead.createMany({ data: fresh.map((l) => ({ ...l, category, zone })), skipDuplicates: true });
-  }
-  await prisma.searchRun.create({ data: { query: category, zone, calls: result.calls, found: result.leads.length, added: fresh.length } });
   refreshAll();
-  const mobiles = fresh.filter((l) => l.isMobile).length;
-  console.log(`[prospeccion] "${category}" (${zone}): ${result.calls} llamadas, ${result.leads.length} encontrados, ${fresh.length} nuevos, ${mobiles} con celular`);
+  const { fresh } = r;
   return {
     ok: true,
-    message: `Encontré ${result.leads.length} negocios: ${fresh.length} nuevos (${fresh.filter((l) => l.phone).length} con teléfono, ${mobiles} celulares, ${fresh.filter((l) => l.instagram).length} con Instagram). Usé ${result.calls} búsquedas.`,
+    message: `Encontré ${r.found} negocios: ${fresh.length} nuevos (${fresh.filter((l) => l.phone).length} con teléfono, ${r.mobiles} celulares, ${fresh.filter((l) => l.instagram).length} con Instagram). Usé ${r.calls} búsquedas.`,
   };
+}
+
+/* --------------------------- Piloto automático --------------------------- */
+
+export async function setAutopilotEnabled(enabled: boolean) {
+  await prisma.autopilot.upsert({ where: { id: "main" }, create: { enabled }, update: { enabled } });
+  refreshAll();
+}
+
+export async function runAutopilotNow(): Promise<{ error?: string }> {
+  const id = await startRun("manual");
+  if (!id) return { error: "Ya está corriendo" };
+  after(() => executeRun(id)); // tarda unos minutos: sigue después de responder
+  refreshAll();
+  return {};
 }
 
 export async function setLeadStatus(id: string, status: string) {

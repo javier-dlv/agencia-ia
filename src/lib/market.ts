@@ -292,6 +292,12 @@ export const COLD_TEMPLATES = [
       "¡Hola! ¿Cómo están? Soy Javier, de Tucumán 👋 Una pregunta rápida para {negocio}: {gancho}\n\nArmo asistentes con IA que responden el WhatsApp al instante y agendan solos. Así funciona (1 min):\n{link}\n\nSi les interesa, se los muestro adaptado a ustedes, sin compromiso.",
   },
   {
+    id: "sinweb",
+    label: "Ofrecer web",
+    text:
+      "¡Hola! ¿Cómo están? Soy Javier, de Tucumán 👋 Encontré {negocio} en Google Maps y {web}.\n\nHago páginas a medida para negocios de acá: con sus servicios y precios, y para que los clientes pidan turno o consulten directo desde ahí.\n\n¿Les interesaría que les cuente cómo podría ser la de {negocio}? Sin compromiso.",
+  },
+  {
     id: "seguimiento",
     label: "Seguimiento 1 (día 3)",
     text:
@@ -311,9 +317,20 @@ export const COLD_TEMPLATES = [
   },
 ] as const;
 
-export function fillCold(text: string, l: { name: string }, gancho: string): string {
+/** Estado de la web de un prospecto (lo completa el piloto automático). */
+export const WEB_STATUS: Record<string, { label: string; phrase: string }> = {
+  none: { label: "🌐 Sin web en Google", phrase: "vi que no les figura una página web" },
+  social: { label: "🌐 Sin web propia", phrase: "vi que no les figura una página web propia" },
+  broken: { label: "🌐 Web que no anda", phrase: "quise entrar a la página web y no me abrió" },
+};
+
+/** Plantillas de primer contacto que aplican a este prospecto. */
+export const isFirstTemplate = (id: string, webStatus: string) => id === "primer" || id === "gancho" || (id === "sinweb" && webStatus in WEB_STATUS);
+
+export function fillCold(text: string, l: { name: string; webStatus?: string }, gancho: string): string {
   return text
     .replaceAll("{negocio}", l.name)
+    .replaceAll("{web}", (WEB_STATUS[l.webStatus ?? ""] ?? WEB_STATUS.none).phrase)
     .replaceAll("{gancho}", gancho || "¿cuántas consultas por WhatsApp les quedan sin responder fuera de horario?")
     .replaceAll("{link}", DEMO_LINK);
 }

@@ -16,6 +16,7 @@ import {
   LogOut,
   Users,
   Send,
+  Bot,
   BadgeDollarSign,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -31,6 +32,7 @@ const NAV = [
   { href: "/mercado", label: "Mercado", icon: Radar },
   { href: "/red", label: "Mi red", icon: Users },
   { href: "/prospeccion", label: "Prospección", icon: Search },
+  { href: "/piloto", label: "Piloto automático", icon: Bot },
   { href: "/enviar", label: "Modo envío", icon: Send },
   { href: "/pipeline", label: "Pipeline", icon: KanbanSquare },
   { href: "/ventas", label: "Ventas", icon: BadgeDollarSign },

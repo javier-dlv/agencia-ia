@@ -2,12 +2,12 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Copy, ExternalLink, AtSign, MapPin, MessageCircle, Star } from "lucide-react";
+import { Copy, ExternalLink, AtSign, Mail, MapPin, MessageCircle, Star } from "lucide-react";
 import type { Lead, LeadEvent } from "@/generated/prisma/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { recordSend, setLeadStatus, updateLeadNotes } from "@/lib/actions";
-import { COLD_TEMPLATES, LEAD_STATUSES, STEP_LABELS, fillCold, isOutOfProvince, templateForStep, waUrl } from "@/lib/market";
+import { COLD_TEMPLATES, LEAD_STATUSES, STEP_LABELS, WEB_STATUS, fillCold, isOutOfProvince, templateForStep, waUrl } from "@/lib/market";
 import { cn } from "@/lib/utils";
 
 const STATUS_COLOR: Record<string, string> = {
@@ -71,6 +71,16 @@ export function LeadRow({ lead, gancho }: { lead: LeadWithEvents; gancho: string
                 📍 Número de otra provincia (posible cadena)
               </span>
             )}
+            {WEB_STATUS[lead.webStatus] && (
+              <span className="rounded-full bg-violet-500/15 px-2 py-0.5 font-medium text-violet-700 dark:text-violet-300" title="Oportunidad para ofrecerle una página web">
+                {WEB_STATUS[lead.webStatus].label}
+              </span>
+            )}
+            {lead.email && (
+              <a href={`mailto:${lead.email}`} className="inline-flex items-center gap-1 hover:underline">
+                <Mail className="size-3" /> {lead.email}
+              </a>
+            )}
             {lead.instagram && (
               <a href={lead.instagram} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:underline">
                 <AtSign className="size-3" /> Instagram
@@ -113,7 +123,7 @@ export function LeadRow({ lead, gancho }: { lead: LeadWithEvents; gancho: string
           <summary className="cursor-pointer select-none px-3 py-2 text-sm font-medium">Mensaje para mandarle</summary>
           <div className="space-y-2 px-3 pb-3">
             <div className="flex flex-wrap gap-1.5">
-              {COLD_TEMPLATES.map((t) => (
+              {COLD_TEMPLATES.filter((t) => t.id !== "sinweb" || WEB_STATUS[lead.webStatus]).map((t) => (
                 <Button key={t.id} size="sm" variant={t.id === tpl ? "default" : "outline"} className="h-7 px-2.5 text-xs" onClick={() => setTpl(t.id)}>
                   {t.label}
                 </Button>

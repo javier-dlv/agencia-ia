@@ -2,7 +2,7 @@ import Link from "next/link";
 import { KeyRound } from "lucide-react";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import { callsThisMonth } from "@/lib/actions";
+import { callsThisMonth } from "@/lib/search";
 import { sentToday } from "@/lib/pipeline";
 import { Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -24,18 +24,26 @@ const VIEWS = {
   todos: { label: "Todos", where: {} },
 } satisfies Record<string, { label: string; where: Prisma.LeadWhereInput }>;
 
+const WEB_FILTERS = {
+  sin: { label: "🌐 Sin web", where: { webStatus: { in: ["none", "social"] } } },
+  rota: { label: "🌐 Web que no anda", where: { webStatus: "broken" } },
+  email: { label: "✉ Con email", where: { email: { not: "" } } },
+} satisfies Record<string, { label: string; where: Prisma.LeadWhereInput }>;
+
 export default async function ProspeccionPage({ searchParams }: PageProps<"/prospeccion">) {
   const sp = await searchParams;
   const get = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : "");
   const view = (get("ver") in VIEWS ? get("ver") : "pendientes") as keyof typeof VIEWS;
   const rubro = get("rubro");
   const soloWa = get("wa") === "1";
+  const web = (get("web") in WEB_FILTERS ? get("web") : "") as keyof typeof WEB_FILTERS | "";
   const page = Math.max(1, Number(get("p")) || 1);
 
   const where: Prisma.LeadWhereInput = {
     ...VIEWS[view].where,
     ...(rubro ? { category: rubro } : {}),
     ...(soloWa ? { isMobile: true } : {}),
+    ...(web ? WEB_FILTERS[web].where : {}),
   };
 
   const [leads, total, niches, categories, used, today, byStatus] = await Promise.all([
@@ -53,7 +61,7 @@ export default async function ProspeccionPage({ searchParams }: PageProps<"/pros
   const countOf = (s: string) => byStatus.find((b) => b.status === s)?._count ?? 0;
 
   const href = (patch: Record<string, string>) => {
-    const q = new URLSearchParams({ ...(rubro ? { rubro } : {}), ...(soloWa ? { wa: "1" } : {}), ver: view, ...patch });
+    const q = new URLSearchParams({ ...(rubro ? { rubro } : {}), ...(soloWa ? { wa: "1" } : {}), ...(web ? { web } : {}), ver: view, ...patch });
     for (const [k, v] of [...q.entries()]) if (!v) q.delete(k);
     return `/prospeccion?${q}`;
   };
@@ -155,6 +163,11 @@ export default async function ProspeccionPage({ searchParams }: PageProps<"/pros
           <Link href={href({ wa: soloWa ? "" : "1", p: "" })} className={cn("rounded-full border px-2.5 py-0.5", soloWa && "border-emerald-600 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300")}>
             📱 Solo con WhatsApp
           </Link>
+          {Object.entries(WEB_FILTERS).map(([k, f]) => (
+            <Link key={k} href={href({ web: web === k ? "" : k, p: "" })} className={cn("rounded-full border px-2.5 py-0.5", web === k && "border-violet-600 bg-violet-500/10 text-violet-700 dark:text-violet-300")}>
+              {f.label}
+            </Link>
+          ))}
         </div>
       </div>
 

@@ -7,7 +7,7 @@ import type { Lead } from "@/generated/prisma/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { recordSend, setLeadStatus } from "@/lib/actions";
-import { COLD_TEMPLATES, STEP_LABELS, fillCold, templateForStep, waUrl } from "@/lib/market";
+import { COLD_TEMPLATES, STEP_LABELS, WEB_STATUS, fillCold, isFirstTemplate, templateForStep, waUrl } from "@/lib/market";
 import { cn } from "@/lib/utils";
 
 type Item = { lead: Lead; gancho: string };
@@ -126,7 +126,7 @@ function Card({
   const tplText = (id: string) => fillCold(COLD_TEMPLATES.find((t) => t.id === id)?.text ?? "", lead, gancho);
   const [text, setText] = useState(tplText(tpl));
   // En el primer mensaje se puede elegir entre el normal y el del gancho del rubro
-  const options = lead.step === 0 ? COLD_TEMPLATES.filter((t) => t.id === "primer" || t.id === "gancho") : [];
+  const options = lead.step === 0 ? COLD_TEMPLATES.filter((t) => isFirstTemplate(t.id, lead.webStatus)) : [];
 
   return (
     <div className="space-y-4 rounded-2xl border bg-card p-5">
@@ -140,6 +140,7 @@ function Card({
           )}
           <span>{lead.category}</span>
           <span>📱 {lead.phone}</span>
+          {WEB_STATUS[lead.webStatus] && <span className="font-medium text-violet-700 dark:text-violet-300">{WEB_STATUS[lead.webStatus].label}</span>}
           {lead.mapsUrl && (
             <a href={lead.mapsUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:underline">
               <MapPin className="size-3" /> Maps

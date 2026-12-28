@@ -130,6 +130,11 @@ model Lead {
   website       String    @default("")
   instagram     String    @default("")
   mapsUrl       String    @default("")
+  /// Email publicado en su web
+  email         String    @default("")
+  /// "" sin revisar | none sin web en Google | social solo redes o link externo | ok | broken no anda | unreadable no se pudo leer
+  webStatus     String    @default("")
+  webCheckedAt  DateTime?
   rating        Float?
   reviewsCount  Int       @default(0)
   /// Fragmento de reseña que se queja de que no responden
@@ -151,6 +156,7 @@ model Lead {
   @@index([category])
   @@index([status])
   @@index([nextActionAt])
+  @@index([webStatus])
 }
 
 /// Historial de cada prospecto (mensajes enviados y cambios de estado).
@@ -204,4 +210,28 @@ model Proposal {
   createdAt   DateTime  @default(now())
 
   @@index([leadId])
+}
+
+/// Piloto automático: encendido/apagado (una sola fila)
+model Autopilot {
+  id      String  @id @default("main")
+  enabled Boolean @default(true)
+}
+
+/// Cada corrida del piloto automático
+model AutopilotRun {
+  id          String    @id @default(cuid())
+  /// auto | manual
+  trigger     String    @default("auto")
+  /// Qué buscó, un renglón por búsqueda
+  detail      String    @default("")
+  calls       Int       @default(0)
+  added       Int       @default(0)
+  websChecked Int       @default(0)
+  emailsFound Int       @default(0)
+  error       String    @default("")
+  startedAt   DateTime  @default(now())
+  finishedAt  DateTime?
+
+  @@index([startedAt])
 }
